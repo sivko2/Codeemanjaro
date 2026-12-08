@@ -1073,11 +1073,108 @@ func (p *CodingPanel) insert(r rune) {
 		p.beginEdit(editInsert)
 	}
 
+	if !p.pasting {
+
+		switch r {
+
+		case '}':
+			p.alignClosingBracket('{', '}')
+
+		case ')':
+			p.alignClosingBracket('(', ')')
+
+		case ']':
+			p.alignClosingBracket('[', ']')
+		}
+	}
+
 	line := p.lines[p.row]
 	line = append(line[:p.col], append([]rune{r}, line[p.col:]...)...)
 	p.lines[p.row] = line
 	p.col++
 	p.changed()
+}
+
+/* Re-aligns the current line before a closing bracket is typed. If only
+   whitespace is left of the cursor, the line's indentation is replaced by
+   the indentation of the line holding the matching opening bracket.
+   Parameters:
+   - open: the opening bracket character
+   - close: the closing bracket character
+ */
+func (p *CodingPanel) alignClosingBracket(open, close rune) {
+	line := p.lines[p.row]
+
+	for _, c := range line[:p.col] {
+
+		if c != ' ' && c != '\t' {
+
+			return
+		}
+	}
+
+	openRow := p.matchingOpenRow(open, close)
+
+	if openRow < 0 {
+
+		return
+	}
+
+	var indent []rune
+
+	for _, c := range p.lines[openRow] {
+
+		if c != ' ' && c != '\t' {
+			break
+		}
+
+		indent = append(indent, c)
+	}
+
+	p.lines[p.row] = append(indent, line[p.col:]...)
+	p.col = len(indent)
+}
+
+/* Finds the line holding the opening bracket that is not yet closed before
+   the cursor. Brackets inside strings, characters and comments are not
+   recognized, so the result is a best guess.
+   Parameters:
+   - open: the opening bracket character
+   - close: the closing bracket character
+   Returns:
+   - int: the line index of the opening bracket, -1 if there is none
+ */
+func (p *CodingPanel) matchingOpenRow(open, close rune) int {
+	depth := 0
+
+	for row := p.row; row >= 0; row-- {
+		line := p.lines[row]
+		end := len(line)
+
+		if row == p.row {
+			end = p.col
+		}
+
+		for i := end - 1; i >= 0; i-- {
+
+			switch line[i] {
+
+			case close:
+				depth++
+
+			case open:
+
+				if depth == 0 {
+
+					return row
+				}
+
+				depth--
+			}
+		}
+	}
+
+	return -1
 }
 
 /* Inserts spaces up to the next tab stop instead of a tab character.

@@ -4,7 +4,7 @@ Codeemanjaro, also known as **codee**, is a terminal-based IDE for coding, build
 debugging applications written in **C**, **C++** and **Go**. It is written in Go and runs
 on Linux, macOS and Windows.
 
-Current version: **v0.7** (the About dialog shows `Codeemanjaro v0.7-b<BUILD>`, where `<BUILD>` is
+Current version: **v0.8** (the About dialog shows `Codeemanjaro v0.8-b<BUILD>`, where `<BUILD>` is
 the number in the `ide/BUILD_COUNTER` file). The title bar shows
 `Codeemanjaro by kendoka Roman - <ROOT PATH OF PROJECT>`.
 
@@ -71,6 +71,8 @@ The quit, new file and go to line dialogs work the same way:
 | Y / N                    | YES / NO in the quit dialog                         |
 | Esc                      | NO / CANCEL                                         |
 | Mouse click              | Choose a button or focus the input field            |
+
+The button with focus is shown in white; the other buttons are dark gray.
 
 ### File panel
 
@@ -170,6 +172,11 @@ pasted in other programs; text pasted from outside with the terminal's own paste
 Alt+Up / Alt+Down move the marked lines together with the marking; consecutive moves are one
 undo step. Ctrl+K deletes the marked lines, or the cursor line, as one undo step.
 
+Typing `}`, `)` or `]` with only whitespace left of the cursor re-aligns the line to the
+indentation of the line holding the matching `{`, `(` or `[`, moving it left or right as needed.
+The match is a best guess: brackets inside strings and comments are counted too. Pasted text is
+not re-aligned.
+
 Changes are saved automatically shortly after you stop typing and when another file is opened.
 When you open a file again, the editor restores its cursor position and scroll position.
 
@@ -263,7 +270,7 @@ This increments the build counter, cross-compiles `codee` for Linux and writes
 `codee_<version>_<arch>.deb` files to the `dist` directory. Install with:
 
 ```sh
-sudo dpkg -i dist/codee_0.7-b<BUILD>_amd64.deb
+sudo dpkg -i dist/codee_0.8-b<BUILD>_amd64.deb
 ```
 
 ## Usage

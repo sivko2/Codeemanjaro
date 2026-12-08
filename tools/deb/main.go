@@ -26,7 +26,7 @@ import (
 const packageName = "codee"
 
 // Upstream version of the application, MAJOR.MINOR.
-const upstreamVersion = "0.6"
+const upstreamVersion = "0.8"
 
 // Directory the finished packages are written to.
 const distDir = "dist"
