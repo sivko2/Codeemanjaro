@@ -32,22 +32,15 @@ func moveLineDirection(ev *tcell.EventKey) int {
 	return 0
 }
 
-/* Reports whether the event opens Find & Replace (Ctrl+F3). Some
-   terminals report Ctrl+F3 as F27.
+/* Reports whether the event opens Find & Replace (F4).
    Parameters:
    - ev: the key event to check
    Returns:
-   - bool: true if the event is Ctrl+F3
+   - bool: true if the event is F4
  */
 func isReplaceKey(ev *tcell.EventKey) bool {
-	mods := ev.Modifiers() &^ tcell.ModShift
 
-	if ev.Key() == tcell.KeyF3 && mods == tcell.ModCtrl {
-
-		return true
-	}
-
-	return ev.Key() == tcell.KeyF27 && mods == tcell.ModNone
+	return ev.Key() == tcell.KeyF4 && ev.Modifiers() == tcell.ModNone
 }
 
 /* Returns the lines affected by a line command: the lines covered by the

@@ -24,7 +24,7 @@ var statusStyle = tcell.StyleDefault.Foreground(tcell.ColorSilver)
 var languageStyle = tcell.StyleDefault.Foreground(tcell.ColorAqua)
 
 // Key hints shown on the bottom border.
-const keyHints = " Shift+Tab Focus │ Alt+M Editor │ Alt+F Files │ Alt+C Console │ F1 Help │ Shift+F1 About │ F10 Quit "
+const keyHints = " Shift+Tab Focus │ Alt+M Editor │ Alt+F Files │ Alt+C Console │ F1 Help │ F8 About │ F10 Quit "
 
 // Text before the project root path in the title on the top border.
 const mainTitlePrefix = "Codeemanjaro by kendoka Roman - "
@@ -229,6 +229,7 @@ func (a *App) run() error {
 			return nil
 		}
 
+		a.coding.reloadIfChanged()
 		a.draw()
 	}
 }
@@ -358,6 +359,9 @@ func (a *App) handleKey(ev *tcell.EventKey) {
 
 	case a.focus == FocusCoding && isRunKey(ev):
 		a.runProjectCommand(true)
+
+	case a.focus == FocusCoding && isFormatKey(ev):
+		a.formatProject()
 
 	default:
 		a.focusedPanel().HandleKey(ev)

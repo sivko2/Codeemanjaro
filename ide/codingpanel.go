@@ -216,6 +216,12 @@ type CodingPanel struct {
 	// True if there are changes not written to the file.
 	dirty bool
 
+	// Modification time of the file when it was last read or written.
+	diskTime time.Time
+
+	// Size of the file when it was last read or written.
+	diskSize int64
+
 	// Message about the last open or save problem, empty if none.
 	err string
 
@@ -384,20 +390,7 @@ func (p *CodingPanel) open(path string) error {
 		return err
 	}
 
-	text := string(data)
-	p.lineEnding = "\n"
-
-	if strings.Contains(text, "\r\n") {
-		p.lineEnding = "\r\n"
-		text = strings.ReplaceAll(text, "\r\n", "\n")
-	}
-
-	p.lines = nil
-
-	for _, line := range strings.Split(text, "\n") {
-		p.lines = append(p.lines, []rune(line))
-	}
-
+	p.lines, p.lineEnding = splitFileText(data)
 	p.path = path
 	p.language = languageForFile(path, p.project)
 	p.lineStates = nil
@@ -409,8 +402,125 @@ func (p *CodingPanel) open(path string) error {
 	p.dirty = false
 	p.err = ""
 	p.closeFind()
+	p.rememberDiskState()
 
 	return nil
+}
+
+/* Splits the content of a file into lines and detects its line ending.
+   Parameters:
+   - data: the content of the file
+   Returns:
+   - [][]rune: the lines without line endings
+   - string: the line ending, "\r\n" if the file uses it, otherwise "\n"
+ */
+func splitFileText(data []byte) ([][]rune, string) {
+	text := string(data)
+	lineEnding := "\n"
+
+	if strings.Contains(text, "\r\n") {
+		lineEnding = "\r\n"
+		text = strings.ReplaceAll(text, "\r\n", "\n")
+	}
+
+	var lines [][]rune
+
+	for _, line := range strings.Split(text, "\n") {
+		lines = append(lines, []rune(line))
+	}
+
+	return lines, lineEnding
+}
+
+/* Records the modification time and size of the open file, so that
+   changes made by other programs can be detected.
+ */
+func (p *CodingPanel) rememberDiskState() {
+	info, err := os.Stat(p.path)
+
+	if err != nil {
+		p.diskTime, p.diskSize = time.Time{}, 0
+
+		return
+	}
+
+	p.diskTime, p.diskSize = info.ModTime(), info.Size()
+}
+
+/* Reloads the open file when another program, for example go fmt, has
+   changed it and the editor has no unsaved changes. The reload is one
+   undo step; the cursor stays on the same line and column where possible.
+ */
+func (p *CodingPanel) reloadIfChanged() {
+
+	if p.path == "" || p.dirty {
+
+		return
+	}
+
+	info, err := os.Stat(p.path)
+
+	if err != nil || !info.Mode().IsRegular() || (info.ModTime().Equal(p.diskTime) && info.Size() == p.diskSize) {
+
+		return
+	}
+
+	data, err := os.ReadFile(p.path)
+
+	if err != nil {
+
+		return
+	}
+
+	p.diskTime, p.diskSize = info.ModTime(), info.Size()
+	lines, lineEnding := splitFileText(data)
+
+	if equalLines(lines, p.lines) {
+		p.lineEnding = lineEnding
+
+		return
+	}
+
+	p.pushUndo()
+	p.redoStack = nil
+	p.lastEdit = editNone
+	p.lines = lines
+	p.lineEnding = lineEnding
+	p.lineStates = nil
+	p.clearSelection()
+	p.row = clamp(p.row, 0, len(p.lines)-1)
+	p.col = clamp(p.col, 0, len(p.lines[p.row]))
+	p.top = clamp(p.top, 0, len(p.lines)-1)
+	p.notice = "Reloaded: the file was changed on disk"
+
+	if p.find.mode != findClosed {
+		p.closeFind()
+	}
+}
+
+/* Reports whether two texts have the same lines.
+   Parameters:
+   - a: the first text
+   - b: the second text
+   Returns:
+   - bool: true if both texts are equal
+ */
+func equalLines(a, b [][]rune) bool {
+
+	if len(a) != len(b) {
+
+		return false
+	}
+
+	for i := range a {
+
+		if string(a[i]) != string(b[i]) {
+
+			return false
+		}
+	}
+
+	return true
 }
 
 /* Closes the open file without saving it and forgets its remembered
@@ -467,6 +577,7 @@ func (p *CodingPanel) save() {
 
 	p.dirty = false
 	p.err = ""
+	p.rememberDiskState()
 }
 
 /* Marks the file as changed and restarts the auto-save timer.
@@ -996,7 +1107,7 @@ func (p *CodingPanel) HandleKey(ev *tcell.EventKey) {
 	case tcell.KeyUp:
 
 		if isWordMarkKey(ev) {
-			p.moveLineStartUp()
+			p.moveWordUp()
 		} else {
 			p.moveRows(-1)
 			keepColumn = true
@@ -1005,7 +1116,7 @@ func (p *CodingPanel) HandleKey(ev *tcell.EventKey) {
 	case tcell.KeyDown:
 
 		if isWordMarkKey(ev) {
-			p.moveLineStartDown()
+			p.moveWordDown()
 		} else {
 			p.moveRows(1)
 			keepColumn = true

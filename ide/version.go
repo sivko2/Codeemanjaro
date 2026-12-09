@@ -10,10 +10,10 @@ import (
 const appName = "Codeemanjaro"
 
 // Major version number of the application.
-const versionMajor = 0
+const versionMajor = 1
 
 // Minor version number of the application.
-const versionMinor = 8
+const versionMinor = 0
 
 // Content of the BUILD_COUNTER file, embedded at build time so that every
 // build, including a plain "go build", shows the current build number.
