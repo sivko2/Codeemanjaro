@@ -11,7 +11,7 @@ import (
 var dialogButtonStyle = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorDarkGray)
 
 // Style of the dialog button that has focus.
-var dialogFocusButtonStyle = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorWhite).Bold(true)
+var dialogFocusButtonStyle = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorRed).Bold(true)
 
 // Style of the input field of a dialog.
 var dialogFieldStyle = tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlack)

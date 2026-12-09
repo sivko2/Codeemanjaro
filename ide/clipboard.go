@@ -90,31 +90,44 @@ func (p *CodingPanel) moveWordRight() {
 	}
 }
 
-/* Moves the cursor to the start of its line, or to the start of the
-   previous line if it is already there, so that whole lines are marked.
+/* Moves the cursor one line up and then to the start of the word it lands
+   in, so that the marking grows word by word from the previous cursor
+   position. On the first line it moves to the start of the line.
  */
-func (p *CodingPanel) moveLineStartUp() {
+func (p *CodingPanel) moveWordUp() {
 
-	if p.col == 0 && p.row > 0 {
-		p.row--
-	}
-
-	p.col = 0
-}
-
-/* Moves the cursor to the start of the next line, or to the end of the
-   last line, so that whole lines are marked.
- */
-func (p *CodingPanel) moveLineStartDown() {
-
-	if p.row+1 < len(p.lines) {
-		p.row++
+	if p.row == 0 {
 		p.col = 0
 
 		return
 	}
 
-	p.col = len(p.lines[p.row])
+	p.moveRows(-1)
+	line := p.lines[p.row]
+
+	for p.col > 0 && isWordRune(line[p.col-1]) {
+		p.col--
+	}
+}
+
+/* Moves the cursor one line down and then to the end of the word it lands
+   in, so that the marking grows word by word from the previous cursor
+   position. On the last line it moves to the end of the line.
+ */
+func (p *CodingPanel) moveWordDown() {
+
+	if p.row+1 >= len(p.lines) {
+		p.col = len(p.lines[p.row])
+
+		return
+	}
+
+	p.moveRows(1)
+	line := p.lines[p.row]
+
+	for p.col < len(line) && isWordRune(line[p.col]) {
+		p.col++
+	}
 }
 
 /* Reports whether the event marks text: Ctrl with an arrow key.

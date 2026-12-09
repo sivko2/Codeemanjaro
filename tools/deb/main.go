@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -25,8 +26,14 @@ import (
 // Name of the Debian package and of the installed executable.
 const packageName = "codee"
 
-// Upstream version of the application, MAJOR.MINOR.
-const upstreamVersion = "0.8"
+// Source file that defines the MAJOR and MINOR version of the application.
+const versionFile = "ide/version.go"
+
+// Matches the MAJOR version constant in the version file.
+var versionMajorRe = regexp.MustCompile(`(?m)^const versionMajor = (\d+)\s*$`)
+
+// Matches the MINOR version constant in the version file.
+var versionMinorRe = regexp.MustCompile(`(?m)^const versionMinor = (\d+)\s*$`)
 
 // Directory the finished packages are written to.
 const distDir = "dist"
@@ -100,13 +107,19 @@ func main() {
 		selected = append(selected, target)
 	}
 
+	upstream, err := upstreamVersion()
+
+	if err != nil {
+		fail(err)
+	}
+
 	build, err := buildcounter.Next()
 
 	if err != nil {
 		fail(err)
 	}
 
-	version := fmt.Sprintf("%s-b%d", upstreamVersion, build)
+	version := fmt.Sprintf("%s-b%d", upstream, build)
 
 	if err := os.MkdirAll(distDir, 0o755); err != nil {
 		fail(err)
@@ -121,6 +134,31 @@ func main() {
 
 		fmt.Printf("Created %s\n", output)
 	}
+}
+
+/* Reads the MAJOR and MINOR version from the application sources, so that
+   the package version always matches the version shown by the application.
+   Returns:
+   - string: the upstream version in the form MAJOR.MINOR
+   - error: an error if the version file could not be read or parsed
+ */
+func upstreamVersion() (string, error) {
+	data, err := os.ReadFile(versionFile)
+
+	if err != nil {
+
+		return "", err
+	}
+
+	major := versionMajorRe.FindSubmatch(data)
+	minor := versionMinorRe.FindSubmatch(data)
+
+	if major == nil || minor == nil {
+
+		return "", fmt.Errorf("cannot find versionMajor and versionMinor in %s", versionFile)
+	}
+
+	return fmt.Sprintf("%s.%s", major[1], minor[1]), nil
 }
 
 /* Prints the error and exits the tool with a non-zero code.

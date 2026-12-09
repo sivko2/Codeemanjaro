@@ -4,7 +4,7 @@ Codeemanjaro, also known as **codee**, is a terminal-based IDE for coding, build
 debugging applications written in **C**, **C++** and **Go**. It is written in Go and runs
 on Linux, macOS and Windows.
 
-Current version: **v0.8** (the About dialog shows `Codeemanjaro v0.8-b<BUILD>`, where `<BUILD>` is
+Current version: **v1.0** (the About dialog shows `Codeemanjaro v1.0-b<BUILD>`, where `<BUILD>` is
 the number in the `ide/BUILD_COUNTER` file). The title bar shows
 `Codeemanjaro by kendoka Roman - <ROOT PATH OF PROJECT>`.
 
@@ -24,7 +24,7 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
 - Mouse support: click to focus a panel, open files and place the editor cursor; drag to mark text;
   click dialog buttons.
 - **Help dialog** (F1): scrollable overview of all keys.
-- **About dialog** (Shift+F1 or Ctrl+I): application name, version, description, copyright and a CLOSE button.
+- **About dialog** (F8 or Ctrl+I): application name, version, description, copyright and a CLOSE button.
 - **Quit dialog** (F10): asks YES / NO before closing the application.
 
 ## Keys
@@ -38,7 +38,7 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
 | Alt+F       | Show/hide the file panel                               |
 | Alt+C       | Show/hide the console panel                            |
 | F1          | Show the Help dialog (Enter or Esc closes it)          |
-| Shift+F1    | Show the About dialog (CLOSE button: Enter, Esc or mouse click closes it); Ctrl+I also works |
+| F8          | Show the About dialog (CLOSE button: Enter, Esc or mouse click closes it); Ctrl+I also works |
 | F10         | Close the application; a dialog asks YES or NO         |
 
 All three panels can be hidden. Without the coding panel the console takes the full height on the
@@ -72,7 +72,7 @@ The quit, new file and go to line dialogs work the same way:
 | Esc                      | NO / CANCEL                                         |
 | Mouse click              | Choose a button or focus the input field            |
 
-The button with focus is shown in white; the other buttons are dark gray.
+The button with focus is shown in red; the other buttons are dark gray.
 
 ### File panel
 
@@ -144,15 +144,16 @@ current line, the number of lines and the column on screen (a tab counts up to t
 | Ctrl+Z / Ctrl+Y         | Undo / Redo                                          |
 | Ctrl+Arrows             | Mark text character by character (Up/Down: by line) |
 | Ctrl+Shift+Left / Right | Mark text word by word                               |
-| Ctrl+Shift+Up / Down    | Mark whole lines (to the start of the previous/next) |
+| Ctrl+Shift+Up / Down    | Mark word by word to the line above / below          |
 | Mouse drag              | Mark text                                            |
 | Ctrl+X / Ctrl+C         | Cut / copy the marked text                           |
 | Ctrl+V                  | Paste, replacing the marked text                     |
 | F3                      | Find                                                 |
-| Ctrl+F3                 | Find & Replace                                       |
+| Shift+F3                | Previous match of the last search                    |
+| F4                      | Find & Replace                                       |
 | F5                      | Build the project in the console                     |
 | F6                      | Run the project in the console                       |
-| Shift+F3                | Previous match of the last search                    |
+| F7                      | Format the Go project (`go fmt ./...`) in the console |
 
 F5 builds the project: `make` if a Makefile exists, otherwise `go build` if a go.mod file exists.
 F6 runs it: `go run .` if a go.mod file exists, otherwise the binary built by the Makefile. The
@@ -163,6 +164,16 @@ shell, which is shown if it was hidden; F6 also moves focus to the console so th
 can read input. The shell's own current directory does not change. If a program is still running
 in the console (detected on Linux and macOS), the command is not sent and the editor title says
 so.
+
+F7 formats a Go project: `go fmt ./...` runs in the console in the directory of the go.mod file
+(the working directory or its `src` subdirectory). The open file is saved first. When `go fmt`
+changes it, the editor reloads it, keeping the cursor position; Ctrl+Z undoes the reload. The
+editor reloads the open file in the same way whenever another program changes it on disk while
+it has no unsaved changes.
+
+Ctrl+Shift+Up / Down mark from the previous cursor position to the same column on the line above
+/ below, extended to the start (Up) or end (Down) of the word the cursor lands in, so the
+marking always covers whole words.
 
 Typing, Enter, Tab, Backspace or Delete replaces the marked text; any other cursor movement
 removes the marking. Cut and paste are each a single undo step. Copied text is also sent to
@@ -182,7 +193,7 @@ When you open a file again, the editor restores its cursor position and scroll p
 
 ### Find and Find & Replace
 
-**F3** opens a find bar at the bottom of the coding panel. **Ctrl+F3** opens it with an extra
+**F3** opens a find bar at the bottom of the coding panel. **F4** opens it with an extra
 Replace field. While the bar is open:
 
 | Key                          | Action                                                  |
@@ -193,7 +204,7 @@ Replace field. While the bar is open:
 | Tab or mouse click           | Switch between the Find and Replace fields              |
 | Enter (in the Replace field) | Replace the match at the cursor and go to the next one  |
 | Ctrl+A                       | Replace all matches                                     |
-| Ctrl+F3                      | Switch from Find to Find & Replace                      |
+| F4                           | Switch from Find to Find & Replace                      |
 | Ctrl+Z / Ctrl+Y              | Undo / Redo                                             |
 | Esc                          | Close the bar                                           |
 
@@ -244,10 +255,10 @@ number.
 
 Most terminals send Ctrl+I as the same byte as Tab, so Ctrl+I (About) works only in terminals
 that report the Ctrl modifier separately (for example Windows Terminal, used by WSL, or terminals
-with the kitty keyboard protocol). Shift+F1 opens the About dialog in every terminal. Some
-terminals report Shift+F1 as F13 and Ctrl+F3 as F27; codee accepts both forms. Desktop
-environments or terminal emulators may reserve some function keys (for example F1, F10 or
-Ctrl+F3) for themselves; free them in the terminal settings if they do not reach codee.
+with the kitty keyboard protocol). F8 opens the About dialog in every terminal. Some terminals
+report Shift+F3 as F15; codee accepts both forms. Desktop environments or terminal emulators may
+reserve some function keys (for example F1, F10 or F11) for themselves; free them in the
+terminal settings if they do not reach codee.
 
 ## Third-party code
 
@@ -267,11 +278,15 @@ go run ./tools/deb [-arch amd64,arm64] [-maintainer "Name <email>"]
 ```
 
 This increments the build counter, cross-compiles `codee` for Linux and writes
-`codee_<version>_<arch>.deb` files to the `dist` directory. Install with:
+`codee_<MAJOR>.<MINOR>-b<BUILD>_<arch>.deb` files to the `dist` directory. The package version is
+read from `ide/version.go` and `ide/BUILD_COUNTER`, so it always matches the version shown by the
+application. Install with:
 
 ```sh
-sudo dpkg -i dist/codee_0.8-b<BUILD>_amd64.deb
+sudo dpkg -i dist/codee_1.0-b<BUILD>_amd64.deb
 ```
+
+and remove with `sudo dpkg -r codee`.
 
 ## Usage
 
