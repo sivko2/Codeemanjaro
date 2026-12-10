@@ -5,7 +5,7 @@ import (
 )
 
 /* Reports whether the event moves the current line up or down: Alt+Up or
-   Alt+Down without Ctrl.
+   Alt+Down without Ctrl and Shift (Alt+Shift+Up/Down marks text).
    Parameters:
    - ev: the key event to check
    Returns:
@@ -13,7 +13,7 @@ import (
  */
 func moveLineDirection(ev *tcell.EventKey) int {
 
-	if ev.Modifiers()&(tcell.ModAlt|tcell.ModCtrl) != tcell.ModAlt {
+	if ev.Modifiers()&(tcell.ModAlt|tcell.ModCtrl|tcell.ModShift) != tcell.ModAlt {
 
 		return 0
 	}
@@ -32,15 +32,26 @@ func moveLineDirection(ev *tcell.EventKey) int {
 	return 0
 }
 
-/* Reports whether the event opens Find & Replace (F4).
+/* Reports whether the event opens Find (F7).
    Parameters:
    - ev: the key event to check
    Returns:
-   - bool: true if the event is F4
+   - bool: true if the event is F7
+ */
+func isFindKey(ev *tcell.EventKey) bool {
+
+	return ev.Key() == tcell.KeyF7 && ev.Modifiers() == tcell.ModNone
+}
+
+/* Reports whether the event opens Find & Replace (F8).
+   Parameters:
+   - ev: the key event to check
+   Returns:
+   - bool: true if the event is F8
  */
 func isReplaceKey(ev *tcell.EventKey) bool {
 
-	return ev.Key() == tcell.KeyF4 && ev.Modifiers() == tcell.ModNone
+	return ev.Key() == tcell.KeyF8 && ev.Modifiers() == tcell.ModNone
 }
 
 /* Returns the lines affected by a line command: the lines covered by the

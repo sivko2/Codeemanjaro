@@ -329,7 +329,12 @@ func (p *CodingPanel) findBarRows() int {
    - ev: the key event
  */
 func (p *CodingPanel) handleFindKey(ev *tcell.EventKey) {
-	shift := ev.Modifiers()&tcell.ModShift != 0
+
+	if isFindKey(ev) {
+		p.openFind(findOnly)
+
+		return
+	}
 
 	if isReplaceKey(ev) {
 		p.openFind(findReplace)
@@ -380,29 +385,12 @@ func (p *CodingPanel) handleFindKey(ev *tcell.EventKey) {
 
 		if p.find.field == fieldReplace {
 			p.replaceCurrent()
-
-			return
 		}
 
-		if shift {
-			p.findPrevious()
-
-			return
-		}
-
+	case tcell.KeyDown:
 		p.findNext()
 
-	case tcell.KeyDown, tcell.KeyF3:
-
-		if ev.Key() == tcell.KeyF3 && shift {
-			p.findPrevious()
-
-			return
-		}
-
-		p.findNext()
-
-	case tcell.KeyUp, tcell.KeyF15:
+	case tcell.KeyUp:
 		p.findPrevious()
 
 	case tcell.KeyBackspace, tcell.KeyBackspace2:

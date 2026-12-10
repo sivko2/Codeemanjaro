@@ -26,10 +26,7 @@ var aboutTextStyle = tcell.StyleDefault.Foreground(tcell.ColorSilver).Background
 // Style of the close hint shown at the bottom of the Help dialog.
 var aboutHintStyle = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorSilver)
 
-/* Reports whether the event opens the About dialog (F8 or Ctrl+I).
-   Most terminals send Ctrl+I as the same byte as Tab, so it can only be
-   told apart where the terminal reports the Ctrl modifier (for example
-   Windows Terminal or terminals with the kitty keyboard protocol).
+/* Reports whether the event opens the About dialog (F12).
    Parameters:
    - ev: the key event to check
    Returns:
@@ -37,12 +34,8 @@ var aboutHintStyle = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(
  */
 func isAboutKey(ev *tcell.EventKey) bool {
 
-	if ev.Key() == tcell.KeyF8 && ev.Modifiers() == tcell.ModNone {
 
-		return true
-	}
-
-	return ctrlLetter(ev) == 'i'
+	return ev.Key() == tcell.KeyF12 && ev.Modifiers() == tcell.ModNone
 }
 
 /* Reports whether the event closes the About dialog (Enter or Esc).

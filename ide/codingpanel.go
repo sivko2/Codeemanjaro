@@ -1001,6 +1001,12 @@ func (p *CodingPanel) HandleKey(ev *tcell.EventKey) {
 		return
 	}
 
+	if isFindKey(ev) {
+		p.openFind(findOnly)
+
+		return
+	}
+
 	if isReplaceKey(ev) {
 		p.openFind(findReplace)
 
@@ -1040,7 +1046,7 @@ func (p *CodingPanel) HandleKey(ev *tcell.EventKey) {
 		return
 	}
 
-	ctrl := ev.Modifiers()&tcell.ModCtrl != 0
+	alt := ev.Modifiers()&tcell.ModAlt != 0
 	keepColumn := false
 
 	if isMarkKey(ev) {
@@ -1067,17 +1073,6 @@ func (p *CodingPanel) HandleKey(ev *tcell.EventKey) {
 
 	case tcell.KeyTab:
 		p.insertTab()
-
-	case tcell.KeyF3:
-
-		if ev.Modifiers()&tcell.ModShift != 0 {
-			p.findPrevious()
-		} else {
-			p.openFind(findOnly)
-		}
-
-	case tcell.KeyF15:
-		p.findPrevious()
 
 	case tcell.KeyEnter:
 		p.newLine()
@@ -1132,7 +1127,7 @@ func (p *CodingPanel) HandleKey(ev *tcell.EventKey) {
 
 	case tcell.KeyHome:
 
-		if ctrl {
+		if alt {
 			p.row = 0
 		}
 
@@ -1140,7 +1135,7 @@ func (p *CodingPanel) HandleKey(ev *tcell.EventKey) {
 
 	case tcell.KeyEnd:
 
-		if ctrl {
+		if alt {
 			p.row = len(p.lines) - 1
 		}
 

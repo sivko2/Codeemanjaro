@@ -24,7 +24,7 @@ var statusStyle = tcell.StyleDefault.Foreground(tcell.ColorSilver)
 var languageStyle = tcell.StyleDefault.Foreground(tcell.ColorAqua)
 
 // Key hints shown on the bottom border.
-const keyHints = " Shift+Tab Focus │ Alt+M Editor │ Alt+F Files │ Alt+C Console │ F1 Help │ F8 About │ F10 Quit "
+const keyHints = " Shift+Tab Focus │ Alt+M Editor │ Alt+F Files │ Alt+C Console │ Ctrl+F1 Help │ F12 About │ F10 Quit "
 
 // Text before the project root path in the title on the top border.
 const mainTitlePrefix = "Codeemanjaro by kendoka Roman - "
@@ -326,6 +326,20 @@ func (a *App) handleKey(ev *tcell.EventKey) {
 	case isAboutKey(ev):
 		a.showAbout = true
 
+	case isSoloCodingKey(ev):
+		a.showOnly(FocusCoding)
+
+	case isSoloFilesKey(ev):
+		a.showOnly(FocusFiles)
+
+	case isSoloConsoleKey(ev):
+		a.showOnly(FocusConsole)
+
+	case isShowAllKey(ev):
+		a.showCoding = true
+		a.showFiles = true
+		a.showConsole = true
+
 	case isToggleCodingKey(ev):
 		a.showCoding = !a.showCoding
 		a.ensureFocusVisible()
@@ -360,12 +374,20 @@ func (a *App) handleKey(ev *tcell.EventKey) {
 	case a.focus == FocusCoding && isRunKey(ev):
 		a.runProjectCommand(true)
 
-	case a.focus == FocusCoding && isFormatKey(ev):
-		a.formatProject()
-
 	default:
 		a.focusedPanel().HandleKey(ev)
 	}
+}
+
+/* Shows only the given panel, hides the other two and moves focus to it.
+   Parameters:
+   - focus: the panel to show
+ */
+func (a *App) showOnly(focus Focus) {
+	a.showCoding = focus == FocusCoding
+	a.showFiles = focus == FocusFiles
+	a.showConsole = focus == FocusConsole
+	a.setFocus(focus)
 }
 
 /* Opens the dialog that asks whether to close the application.

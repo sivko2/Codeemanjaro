@@ -23,7 +23,7 @@ type Selection struct {
 	col int
 }
 
-/* Reports whether the event marks text word by word: Ctrl+Shift with an
+/* Reports whether the event marks text word by word: Alt+Shift with an
    arrow key.
    Parameters:
    - ev: the key event to check
@@ -32,7 +32,7 @@ type Selection struct {
  */
 func isWordMarkKey(ev *tcell.EventKey) bool {
 
-	return isMarkKey(ev) && ev.Modifiers()&tcell.ModShift != 0
+	return isMarkKey(ev) && ev.Modifiers()&tcell.ModAlt != 0
 }
 
 /* Reports whether a character belongs to a word: a letter, a digit or an
@@ -130,7 +130,8 @@ func (p *CodingPanel) moveWordDown() {
 	}
 }
 
-/* Reports whether the event marks text: Ctrl with an arrow key.
+/* Reports whether the event marks text: Shift or Alt+Shift with an arrow
+   key, without Ctrl.
    Parameters:
    - ev: the key event to check
    Returns:
@@ -138,7 +139,9 @@ func (p *CodingPanel) moveWordDown() {
  */
 func isMarkKey(ev *tcell.EventKey) bool {
 
-	if ev.Modifiers()&tcell.ModCtrl == 0 {
+	mods := ev.Modifiers()
+
+	if mods&tcell.ModShift == 0 || mods&tcell.ModCtrl != 0 {
 
 		return false
 	}

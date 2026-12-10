@@ -536,7 +536,7 @@ func vtColor(c vt10x.Color) tcell.Color {
 }
 
 /* Scrolls the history with Alt+Up/Down/PgUp/PgDn/Home/End and resets the
-   console with Ctrl+R. F9 sends Esc to the shell. Other keys return the
+   console with Ctrl+R. Other keys return the
    view to the live screen and are sent to the shell, or restart the shell
    on Enter after it exited.
    Parameters:
@@ -553,10 +553,6 @@ func (p *ConsolePanel) HandleKey(ev *tcell.EventKey) {
 		p.reset()
 
 		return
-	}
-
-	if ev.Key() == tcell.KeyF9 && ev.Modifiers() == tcell.ModNone {
-		ev = tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)
 	}
 
 	p.scrollBy(consoleHistoryLines)

@@ -4,7 +4,7 @@ Codeemanjaro, also known as **codee**, is a terminal-based IDE for coding, build
 debugging applications written in **C**, **C++** and **Go**. It is written in Go and runs
 on Linux, macOS and Windows.
 
-Current version: **v1.0** (the About dialog shows `Codeemanjaro v1.0-b<BUILD>`, where `<BUILD>` is
+Current version: **v1.1** (the About dialog shows `Codeemanjaro v1.1-b<BUILD>`, where `<BUILD>` is
 the number in the `ide/BUILD_COUNTER` file). The title bar shows
 `Codeemanjaro by kendoka Roman - <ROOT PATH OF PROJECT>`.
 
@@ -19,12 +19,12 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
   undo/redo, marking text, cut/copy/paste, Find, Find & Replace, Go to line, moving and deleting
   lines and syntax coloring for Go (`*.go`), C (`*.c`, `*.h`) and C++ (`*.cpp`, `*.hpp`; `*.h` too
   in a C++ project).
-- **Console panel** (bottom): a shell (bash) for build and run tasks, with a scrollable history,
-  Esc emulation (F9) and reset (Ctrl+R).
+- **Console panel** (bottom): a shell (bash) for build and run tasks, with a scrollable history
+  and reset (Ctrl+R).
 - Mouse support: click to focus a panel, open files and place the editor cursor; drag to mark text;
   click dialog buttons.
-- **Help dialog** (F1): scrollable overview of all keys.
-- **About dialog** (F8 or Ctrl+I): application name, version, description, copyright and a CLOSE button.
+- **Help dialog** (Ctrl+F1): scrollable overview of all keys.
+- **About dialog** (F12): application name, version, description, copyright and a CLOSE button.
 - **Quit dialog** (F10): asks YES / NO before closing the application.
 
 ## Keys
@@ -37,9 +37,14 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
 | Alt+M       | Show/hide the coding panel                             |
 | Alt+F       | Show/hide the file panel                               |
 | Alt+C       | Show/hide the console panel                            |
-| F1          | Show the Help dialog (Enter or Esc closes it)          |
-| F8          | Show the About dialog (CLOSE button: Enter, Esc or mouse click closes it); Ctrl+I also works |
+| Shift+Alt+M | Show only the coding panel                             |
+| Shift+Alt+F | Show only the file panel                               |
+| Shift+Alt+C | Show only the console panel                            |
+| Shift+Alt+Enter | Show all three panels (Alt+Enter where the terminal does not report Shift) |
+| Ctrl+F1     | Show the Help dialog (Enter or Esc closes it)          |
+| F12         | Show the About dialog (CLOSE button: Enter, Esc or mouse click closes it) |
 | F10         | Close the application; a dialog asks YES or NO         |
+| Mouse click | Give focus to the clicked panel                        |
 
 All three panels can be hidden. Without the coding panel the console takes the full height on the
 right; without the coding and console panels the file panel takes the full width. Hiding the
@@ -61,27 +66,31 @@ In a C++ project, `*.h` files are colored as C++; otherwise as C.
 
 ### Dialogs
 
-The quit, new file and go to line dialogs work the same way:
+The quit, delete, new file and go to line dialogs work the same way:
 
-| Key                      | Action                                              |
-|--------------------------|-----------------------------------------------------|
-| Typing / Backspace       | Edit the input field                                |
-| Tab, Left / Right        | Move between the input field and the buttons        |
-| Enter                    | Choose the button with focus (OK in the input field)|
-| Y / N                    | YES / NO in the quit dialog                         |
-| Esc                      | NO / CANCEL                                         |
-| Mouse click              | Choose a button or focus the input field            |
+| Key                          | Action                                               |
+|------------------------------|------------------------------------------------------|
+| Typing / Backspace           | Edit the input field                                 |
+| Tab, Shift+Tab, Left / Right | Move between the input field and the buttons         |
+| Enter                        | Choose the button with focus (OK in the input field) |
+| Y / N                        | YES / NO in the quit and delete dialogs              |
+| Esc                          | NO / CANCEL                                          |
+| Mouse click                  | Choose a button or focus the input field             |
 
 The button with focus is shown in red; the other buttons are dark gray.
 
 ### File panel
 
-| Key        | Action                                   |
-|------------|------------------------------------------|
-| Up / Down  | Select the previous / next entry         |
-| Enter      | Open the file or enter the directory     |
-| Ctrl+N     | Create a new empty file                  |
-| Delete     | Delete the selected file (asks first)    |
+| Key         | Action                                   |
+|-------------|------------------------------------------|
+| Up / Down   | Select the previous / next entry         |
+| PgUp / PgDn | Move the selection by one page           |
+| Home / End  | Select the first / last entry            |
+| Enter       | Open the file or enter the directory     |
+| Ctrl+N      | Create a new empty file                  |
+| Delete      | Delete the selected file (asks first)    |
+| Mouse click | Select and open the clicked entry        |
+| Mouse wheel | Scroll                                   |
 
 Ctrl+N asks for the name of the new file (OK / CANCEL). The file is created in the directory
 shown by the file panel; the name may contain subdirectories (`pkg/util.go`), which are created as
@@ -98,14 +107,15 @@ whatever its name or extension. Binary files (a NUL byte or invalid UTF-8 in the
 bytes) are not opened; the file panel shows a notice instead. The editor remembers the cursor and
 scroll position of each file, so a file looks the same when you come back to it.
 
-### Help dialog
+### Help and About dialogs
 
-| Key                        | Action                       |
-|----------------------------|------------------------------|
-| Alt+Up / Alt+Down          | Scroll by one line           |
-| PgUp / PgDn, Home / End    | Scroll by a page / to an end |
-| Mouse wheel                | Scroll                       |
-| Enter or Esc               | Close                        |
+| Key                        | Action                                  |
+|----------------------------|-----------------------------------------|
+| PgUp / PgDn                | Scroll the help by one page             |
+| Up / Down                  | Scroll the help by one line             |
+| Home / End                 | Top / bottom of the help                |
+| Mouse wheel                | Scroll the help                         |
+| Enter or Esc               | Close (a click on CLOSE closes About)   |
 
 ### Console panel
 
@@ -115,12 +125,10 @@ scroll position of each file, so a file looks the same when you come back to it.
 | Alt+PgUp / Alt+PgDn        | Scroll the history back / forward by one page   |
 | Alt+Home / Alt+End         | Oldest line in the history / back to the prompt |
 | Mouse wheel                | Scroll the history                              |
-| F9                         | Send Esc to the shell                           |
 | Ctrl+R                     | Reset: close the shell and start a new one      |
 
-F9 sends Esc to the program running in the console, which is handy for programs such as `vi`
-when the terminal delays or swallows the Esc key. Ctrl+R stops the shell and everything running
-in it, clears the screen and the history and starts a fresh shell.
+Ctrl+R stops the shell and everything running in it, clears the screen and the history and
+starts a fresh shell.
 
 The console keeps the last 5000 lines that scrolled off its screen and shows a scrollbar on
 the right. While scrolled back, the title shows how many lines; any other key returns to the
@@ -131,29 +139,46 @@ prompt and goes to the shell, so Up/Down still recall previous commands in bash.
 The bottom border of the coding panel shows the cursor position, e.g. `Ln 12/340, Col 5`: the
 current line, the number of lines and the column on screen (a tab counts up to the next tab stop).
 
+**Moving the cursor**
+
 | Key                     | Action                                               |
 |-------------------------|------------------------------------------------------|
 | Arrows                  | Move the cursor                                      |
-| PgUp / PgDn             | Move the cursor by one page                          |
 | Home / End              | Start / end of line                                  |
-| Ctrl+Home / Ctrl+End    | Start / end of file                                  |
+| Alt+Home / Alt+End      | Start / end of file                                  |
+| PgUp / PgDn             | Move the cursor by one page                          |
 | Ctrl+G                  | Go to a line; a dialog asks for its number           |
+| Mouse click             | Move the cursor to the clicked position              |
+| Mouse wheel             | Scroll                                               |
+
+**Editing**
+
+| Key                     | Action                                               |
+|-------------------------|------------------------------------------------------|
+| Tab                     | Insert spaces up to the next tab stop (4 columns)    |
 | Alt+Up / Alt+Down       | Move the line (or all marked lines) up / down        |
 | Ctrl+K                  | Delete the line (or all marked lines)                |
-| Tab                     | Insert spaces up to the next tab stop (4 columns)    |
 | Ctrl+Z / Ctrl+Y         | Undo / Redo                                          |
-| Ctrl+Arrows             | Mark text character by character (Up/Down: by line) |
-| Ctrl+Shift+Left / Right | Mark text word by word                               |
-| Ctrl+Shift+Up / Down    | Mark word by word to the line above / below          |
+
+**Marking and clipboard**
+
+| Key                     | Action                                               |
+|-------------------------|------------------------------------------------------|
+| Shift+Arrows            | Mark text character by character (Up/Down: by line) |
+| Alt+Shift+Left / Right  | Mark text word by word                               |
+| Alt+Shift+Up / Down     | Mark word by word to the line above / below          |
 | Mouse drag              | Mark text                                            |
 | Ctrl+X / Ctrl+C         | Cut / copy the marked text                           |
 | Ctrl+V                  | Paste, replacing the marked text                     |
-| F3                      | Find                                                 |
-| Shift+F3                | Previous match of the last search                    |
-| F4                      | Find & Replace                                       |
+
+**Find, build and run**
+
+| Key                     | Action                                               |
+|-------------------------|------------------------------------------------------|
+| F7                      | Find                                                 |
+| F8                      | Find & Replace                                       |
 | F5                      | Build the project in the console                     |
 | F6                      | Run the project in the console                       |
-| F7                      | Format the Go project (`go fmt ./...`) in the console |
 
 F5 builds the project: `make` if a Makefile exists, otherwise `go build` if a go.mod file exists.
 F6 runs it: `go run .` if a go.mod file exists, otherwise the binary built by the Makefile. The
@@ -165,13 +190,11 @@ can read input. The shell's own current directory does not change. If a program 
 in the console (detected on Linux and macOS), the command is not sent and the editor title says
 so.
 
-F7 formats a Go project: `go fmt ./...` runs in the console in the directory of the go.mod file
-(the working directory or its `src` subdirectory). The open file is saved first. When `go fmt`
-changes it, the editor reloads it, keeping the cursor position; Ctrl+Z undoes the reload. The
-editor reloads the open file in the same way whenever another program changes it on disk while
-it has no unsaved changes.
+When another program, for example `go fmt` typed in the console, changes the open file on disk
+while it has no unsaved changes, the editor reloads it, keeping the cursor position; Ctrl+Z
+undoes the reload.
 
-Ctrl+Shift+Up / Down mark from the previous cursor position to the same column on the line above
+Alt+Shift+Up / Down mark from the previous cursor position to the same column on the line above
 / below, extended to the start (Up) or end (Down) of the word the cursor lands in, so the
 marking always covers whole words.
 
@@ -193,24 +216,55 @@ When you open a file again, the editor restores its cursor position and scroll p
 
 ### Find and Find & Replace
 
-**F3** opens a find bar at the bottom of the coding panel. **F4** opens it with an extra
+**F7** opens a find bar at the bottom of the coding panel. **F8** opens it with an extra
 Replace field. While the bar is open:
 
 | Key                          | Action                                                  |
 |------------------------------|---------------------------------------------------------|
 | Typing / Backspace           | Edit the active field; the search updates as you type   |
-| Enter, Down, F3              | Go to the next match                                    |
-| Shift+Enter, Up, Shift+F3    | Go to the previous match                                |
+| Down                         | Go to the next match                                    |
+| Up                           | Go to the previous match                                |
 | Tab or mouse click           | Switch between the Find and Replace fields              |
 | Enter (in the Replace field) | Replace the match at the cursor and go to the next one  |
 | Ctrl+A                       | Replace all matches                                     |
-| F4                           | Switch from Find to Find & Replace                      |
+| F7 / F8                      | Switch to Find / Find & Replace                         |
 | Ctrl+Z / Ctrl+Y              | Undo / Redo                                             |
 | Esc                          | Close the bar                                           |
 
 All matches are highlighted and the bar shows the position of the current match, for example
 `2 of 5`. The search ignores case unless the searched text contains an upper case letter
 (smart case). Each replace, including Replace All, is a single undo step.
+
+## Terminal notes
+
+### Keys reserved or changed by terminals
+
+Some terminals report Ctrl+F1 as F25; codee accepts both forms. Most terminals, PuTTY included,
+send Shift+Alt+Enter just like Alt+Enter, as Esc followed by Enter without Shift, so there
+Alt+Enter also shows all three panels. Terminals with an extended keyboard protocol report Shift,
+and there only Shift+Alt+Enter does.
+Desktop environments or terminal emulators may reserve some keys (for example F10, F11 or
+Alt+Enter for full screen) for themselves; free them in the terminal settings if they do not
+reach codee. Shift+Alt+M, F and C are recognised by the upper case letter, so with Caps Lock on
+Alt+M, F and C act like them.
+
+### PuTTY
+
+With its default keyboard settings PuTTY does not send modifiers with function keys or arrow
+keys, so these keys reach codee without Ctrl, Shift or Alt:
+
+| Key                    | Default PuTTY sends | Effect in codee                      | PuTTY setting that fixes it |
+|------------------------|---------------------|--------------------------------------|-----------------------------|
+| Ctrl+F1 (Help)         | F1                  | Nothing                              | Function keys: Xterm 216+   |
+| Shift+Arrows (mark)    | Arrows              | Cursor moves, nothing is marked      | Arrow keys: xterm-style bitmap |
+| Alt+Shift+Left / Right | Alt+Left / Right    | Cursor moves, nothing is marked      | Arrow keys: xterm-style bitmap |
+| Alt+Shift+Up / Down    | Alt+Up / Down       | Moves the line instead of marking    | Arrow keys: xterm-style bitmap |
+
+Both settings are in Configuration > Terminal > Keyboard ("The Function keys and keypad" and
+"Shift/Ctrl/Alt with the arrow keys", PuTTY 0.76 or newer). Save the session afterwards. All
+other codee keys work with the default settings: F5-F8, F10, F12, Alt+letters, Shift+Alt+letters,
+Shift+Alt+Enter, Alt+Up/Down, Alt+Home/End, Home/End, PgUp/PgDn, Shift+Tab, Delete and the Ctrl+letter
+keys. PuTTY's "Full screen on Alt-Enter" option (Window > Behaviour) must stay off for Shift+Alt+Enter.
 
 ## Building
 
@@ -251,15 +305,6 @@ number.
 | `tools/deb/`    | Debian package tool                                            |
 | `third_party/`  | Modified copy of the vt10x terminal emulator                   |
 
-### Ctrl+I and function keys
-
-Most terminals send Ctrl+I as the same byte as Tab, so Ctrl+I (About) works only in terminals
-that report the Ctrl modifier separately (for example Windows Terminal, used by WSL, or terminals
-with the kitty keyboard protocol). F8 opens the About dialog in every terminal. Some terminals
-report Shift+F3 as F15; codee accepts both forms. Desktop environments or terminal emulators may
-reserve some function keys (for example F1, F10 or F11) for themselves; free them in the
-terminal settings if they do not reach codee.
-
 ## Third-party code
 
 `third_party/vt10x` is a copy of the vt10x terminal emulator with a small addition for the
@@ -283,7 +328,7 @@ read from `ide/version.go` and `ide/BUILD_COUNTER`, so it always matches the ver
 application. Install with:
 
 ```sh
-sudo dpkg -i dist/codee_1.0-b<BUILD>_amd64.deb
+sudo dpkg -i dist/codee_1.1-b<BUILD>_amd64.deb
 ```
 
 and remove with `sudo dpkg -r codee`.

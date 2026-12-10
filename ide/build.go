@@ -58,17 +58,6 @@ func isRunKey(ev *tcell.EventKey) bool {
 	return ev.Key() == tcell.KeyF6 && ev.Modifiers() == tcell.ModNone
 }
 
-/* Reports whether the event is the format key (F7).
-   Parameters:
-   - ev: the key event to check
-   Returns:
-   - bool: true if the project should be formatted
- */
-func isFormatKey(ev *tcell.EventKey) bool {
-
-	return ev.Key() == tcell.KeyF7 && ev.Modifiers() == tcell.ModNone
-}
-
 /* Finds the directory holding the given project file: the working
    directory first, then its src subdirectory.
    Parameters:
@@ -161,24 +150,6 @@ func runCommand(root string) (ProjectCommand, string) {
 	}
 
 	return ProjectCommand{dir: dir, words: []string{"./" + filepath.ToSlash(name)}}, ""
-}
-
-/* Returns the command that formats the project: go fmt ./... if a go.mod
-   file exists.
-   Parameters:
-   - root: the working directory
-   Returns:
-   - ProjectCommand: the format command
-   - string: a message why the project cannot be formatted, empty if it can
- */
-func formatCommand(root string) (ProjectCommand, string) {
-
-	if dir, _ := findProjectFile(root, "go.mod"); dir != "" {
-
-		return ProjectCommand{dir: dir, words: []string{"go", "fmt", "./..."}}, ""
-	}
-
-	return ProjectCommand{}, "F7: no go.mod found"
 }
 
 /* Guesses the name of the binary a Makefile builds. A variable such as
@@ -356,26 +327,4 @@ func (a *App) runProjectCommand(run bool) {
 	if run {
 		a.setFocus(FocusConsole)
 	}
-}
-
-/* Formats the project (F7) with go fmt in the console panel. The open file
-   is saved first; the editor reloads it when go fmt has changed it.
- */
-func (a *App) formatProject() {
-	a.coding.save()
-	cmd, msg := formatCommand(a.workDir)
-
-	if msg != "" {
-		a.coding.notice = msg
-
-		return
-	}
-
-	if msg := a.console.RunCommand(cmd); msg != "" {
-		a.coding.notice = msg
-
-		return
-	}
-
-	a.showConsole = true
 }
