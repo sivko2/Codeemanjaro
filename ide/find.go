@@ -83,7 +83,7 @@ var findStatusStyle = tcell.StyleDefault.Foreground(tcell.ColorSilver)
 var matchStyle = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorOlive)
 
 // Style of the match at the cursor in the editor.
-var currentMatchStyle = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorYellow)
+var currentMatchStyle = tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorRed)
 
 // Label of the search field.
 const findLabel = " Find:    "

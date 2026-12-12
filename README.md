@@ -12,18 +12,19 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
 
 - Full-screen terminal UI on the alternate screen; the original screen is restored on exit.
 - Resizes automatically with the terminal window.
+- The bottom border shows the keys for Focus (Shift+Tab), Help (F9), About (F12) and Quit (F10).
 - Works only within the directory it was started in and its subdirectories.
 - **Project language detection**: the bottom border shows whether the project is C, C++ or Go.
 - **File panel** (left): browse files and directories, open files in the editor, create and delete files.
 - **Coding panel** (center): editor with line numbers, scrollbars, auto-save,
-  undo/redo, marking text, cut/copy/paste, Find, Find & Replace, Go to line, moving and deleting
+  undo/redo, marking text, cut/copy/paste, Find, Find & Replace, Go to line, deleting
   lines and syntax coloring for Go (`*.go`), C (`*.c`, `*.h`) and C++ (`*.cpp`, `*.hpp`; `*.h` too
   in a C++ project).
 - **Console panel** (bottom): a shell (bash) for build and run tasks, with a scrollable history
   and reset (Ctrl+R).
 - Mouse support: click to focus a panel, open files and place the editor cursor; drag to mark text;
   click dialog buttons.
-- **Help dialog** (Ctrl+F1): scrollable overview of all keys.
+- **Help dialog** (F9): scrollable overview of all keys.
 - **About dialog** (F12): application name, version, description, copyright and a CLOSE button.
 - **Quit dialog** (F10): asks YES / NO before closing the application.
 
@@ -41,7 +42,7 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
 | Shift+Alt+F | Show only the file panel                               |
 | Shift+Alt+C | Show only the console panel                            |
 | Shift+Alt+Enter | Show all three panels (Alt+Enter where the terminal does not report Shift) |
-| Ctrl+F1     | Show the Help dialog (Enter or Esc closes it)          |
+| F9          | Show the Help dialog (Enter or Esc closes it)          |
 | F12         | Show the About dialog (CLOSE button: Enter, Esc or mouse click closes it) |
 | F10         | Close the application; a dialog asks YES or NO         |
 | Mouse click | Give focus to the clicked panel                        |
@@ -156,7 +157,6 @@ current line, the number of lines and the column on screen (a tab counts up to t
 | Key                     | Action                                               |
 |-------------------------|------------------------------------------------------|
 | Tab                     | Insert spaces up to the next tab stop (4 columns)    |
-| Alt+Up / Alt+Down       | Move the line (or all marked lines) up / down        |
 | Ctrl+K                  | Delete the line (or all marked lines)                |
 | Ctrl+Z / Ctrl+Y         | Undo / Redo                                          |
 
@@ -164,7 +164,7 @@ current line, the number of lines and the column on screen (a tab counts up to t
 
 | Key                     | Action                                               |
 |-------------------------|------------------------------------------------------|
-| Shift+Arrows            | Mark text character by character (Up/Down: by line) |
+| Alt+Arrows              | Mark text character by character (Up/Down: by line)  |
 | Alt+Shift+Left / Right  | Mark text word by word                               |
 | Alt+Shift+Up / Down     | Mark word by word to the line above / below          |
 | Mouse drag              | Mark text                                            |
@@ -203,8 +203,7 @@ removes the marking. Cut and paste are each a single undo step. Copied text is a
 the system clipboard through the terminal (OSC 52) where the terminal supports it, so it can be
 pasted in other programs; text pasted from outside with the terminal's own paste is typed in.
 
-Alt+Up / Alt+Down move the marked lines together with the marking; consecutive moves are one
-undo step. Ctrl+K deletes the marked lines, or the cursor line, as one undo step.
+Ctrl+K deletes the marked lines, or the cursor line, as one undo step.
 
 Typing `}`, `)` or `]` with only whitespace left of the cursor re-aligns the line to the
 indentation of the line holding the matching `{`, `(` or `[`, moving it left or right as needed.
@@ -231,17 +230,16 @@ Replace field. While the bar is open:
 | Ctrl+Z / Ctrl+Y              | Undo / Redo                                             |
 | Esc                          | Close the bar                                           |
 
-All matches are highlighted and the bar shows the position of the current match, for example
-`2 of 5`. The search ignores case unless the searched text contains an upper case letter
-(smart case). Each replace, including Replace All, is a single undo step.
+All matches are highlighted (black on olive) and the match at the cursor has a red background;
+the bar shows the position of the current match, for example `2 of 5`. The search ignores case
+unless the searched text contains an upper case letter (smart case). Each replace, including Replace All, is a single undo step.
 
 ## Terminal notes
 
 ### Keys reserved or changed by terminals
 
-Some terminals report Ctrl+F1 as F25; codee accepts both forms. Most terminals, PuTTY included,
-send Shift+Alt+Enter just like Alt+Enter, as Esc followed by Enter without Shift, so there
-Alt+Enter also shows all three panels. Terminals with an extended keyboard protocol report Shift,
+Most terminals, PuTTY included, send Shift+Alt+Enter just like Alt+Enter, as Esc followed by
+Enter without Shift, so there Alt+Enter also shows all three panels. Terminals with an extended keyboard protocol report Shift,
 and there only Shift+Alt+Enter does.
 Desktop environments or terminal emulators may reserve some keys (for example F10, F11 or
 Alt+Enter for full screen) for themselves; free them in the terminal settings if they do not
@@ -250,21 +248,18 @@ Alt+M, F and C act like them.
 
 ### PuTTY
 
-With its default keyboard settings PuTTY does not send modifiers with function keys or arrow
-keys, so these keys reach codee without Ctrl, Shift or Alt:
+With its default keyboard settings PuTTY does not send Shift with arrow keys. Alt+Arrows (mark
+character by character) work, but word marking does not:
 
-| Key                    | Default PuTTY sends | Effect in codee                      | PuTTY setting that fixes it |
-|------------------------|---------------------|--------------------------------------|-----------------------------|
-| Ctrl+F1 (Help)         | F1                  | Nothing                              | Function keys: Xterm 216+   |
-| Shift+Arrows (mark)    | Arrows              | Cursor moves, nothing is marked      | Arrow keys: xterm-style bitmap |
-| Alt+Shift+Left / Right | Alt+Left / Right    | Cursor moves, nothing is marked      | Arrow keys: xterm-style bitmap |
-| Alt+Shift+Up / Down    | Alt+Up / Down       | Moves the line instead of marking    | Arrow keys: xterm-style bitmap |
+| Key                    | Default PuTTY sends | Effect in codee                          | PuTTY setting that fixes it    |
+|------------------------|---------------------|------------------------------------------|--------------------------------|
+| Alt+Shift+Left / Right | Alt+Left / Right    | Marks by character instead of by word    | Arrow keys: xterm-style bitmap |
+| Alt+Shift+Up / Down    | Alt+Up / Down       | Marks by line instead of by whole words  | Arrow keys: xterm-style bitmap |
 
-Both settings are in Configuration > Terminal > Keyboard ("The Function keys and keypad" and
-"Shift/Ctrl/Alt with the arrow keys", PuTTY 0.76 or newer). Save the session afterwards. All
-other codee keys work with the default settings: F5-F8, F10, F12, Alt+letters, Shift+Alt+letters,
-Shift+Alt+Enter, Alt+Up/Down, Alt+Home/End, Home/End, PgUp/PgDn, Shift+Tab, Delete and the Ctrl+letter
-keys. PuTTY's "Full screen on Alt-Enter" option (Window > Behaviour) must stay off for Shift+Alt+Enter.
+The setting is in Configuration > Terminal > Keyboard ("Shift/Ctrl/Alt with the arrow keys",
+PuTTY 0.76 or newer). Save the session afterwards. All other codee keys work with the default
+settings: F5-F10, F12, Alt+letters, Shift+Alt+letters, Shift+Alt+Enter, Alt+Arrows,
+Alt+Home/End, Home/End, PgUp/PgDn, Shift+Tab, Delete and the Ctrl+letter keys. PuTTY's "Full screen on Alt-Enter" option (Window > Behaviour) must stay off for Shift+Alt+Enter.
 
 ## Building
 

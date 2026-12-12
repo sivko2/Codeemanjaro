@@ -24,7 +24,7 @@ var statusStyle = tcell.StyleDefault.Foreground(tcell.ColorSilver)
 var languageStyle = tcell.StyleDefault.Foreground(tcell.ColorAqua)
 
 // Key hints shown on the bottom border.
-const keyHints = " Shift+Tab Focus │ Alt+M Editor │ Alt+F Files │ Alt+C Console │ Ctrl+F1 Help │ F12 About │ F10 Quit "
+const keyHints = " Shift+Tab Focus │ F9 Help │ F12 About │ F10 Quit "
 
 // Text before the project root path in the title on the top border.
 const mainTitlePrefix = "Codeemanjaro by kendoka Roman - "

@@ -47,11 +47,12 @@ var helpEntries = []HelpEntry{
 	{key: "Shift+Alt+F", text: "Show only the file panel"},
 	{key: "Shift+Alt+C", text: "Show only the console panel"},
 	{key: "Shift+Alt+Enter", text: "Show all three panels"},
-	{key: "Ctrl+F1", text: "Show this help"},
+	{key: "F9", text: "Show this help"},
 	{key: "F12", text: "Show the About dialog"},
 	{key: "F10", text: "Close the application (asks YES / NO)"},
 	{key: "Mouse click", text: "Give focus to the clicked panel"},
-	{text: "The bottom border shows the detected project language"},
+	{text: "The bottom border shows the keys for focus, help,"},
+	{text: "about and quit, and the detected project language"},
 	{text: "(Go, C or C++): go.mod, source file extensions or a"},
 	{text: "Makefile in the working directory or its src"},
 	{text: "subdirectory decide."},
@@ -82,7 +83,6 @@ var helpEntries = []HelpEntry{
 	{},
 	{heading: "Coding panel: editing"},
 	{key: "Tab", text: "Insert spaces to the next tab stop (4)"},
-	{key: "Alt+Up / Alt+Down", text: "Move the line (or marked lines) up / down"},
 	{key: "Ctrl+K", text: "Delete the line (or marked lines)"},
 	{key: "Ctrl+Z / Ctrl+Y", text: "Undo / redo"},
 	{key: "} ) ]", text: "Align with the line of the matching { ( ["},
@@ -93,7 +93,7 @@ var helpEntries = []HelpEntry{
 	{text: "Ctrl+Z undoes the reload."},
 	{},
 	{heading: "Coding panel: marking and clipboard"},
-	{key: "Shift+Arrows", text: "Mark character by character (Up/Down: by line)"},
+	{key: "Alt+Arrows", text: "Mark character by character (Up/Down: by line)"},
 	{key: "Alt+Shift+Left / Right", text: "Mark word by word"},
 	{key: "Alt+Shift+Up / Down", text: "Mark word by word to the line above / below"},
 	{key: "Mouse drag", text: "Mark text"},
@@ -154,15 +154,13 @@ var helpEntries = []HelpEntry{
 	{text: "terminal settings if they do not reach codee."},
 	{},
 	{heading: "PuTTY"},
-	{text: "With PuTTY's default settings, Ctrl+F1, Shift+Arrows"},
-	{text: "and Alt+Shift+Arrows arrive without their modifiers."},
-	{text: "In Configuration > Terminal > Keyboard set:"},
-	{key: "Function keys and keypad", text: "Xterm 216+ (for Ctrl+F1)"},
-	{key: "Shift/Ctrl/Alt with arrows", text: "xterm-style bitmap (for marking)"},
-	{text: "Without them, Alt+Shift+Up/Down move the line like"},
-	{text: "Alt+Up/Down, because Shift is not reported. Keep"},
-	{text: "\"Full screen on Alt-Enter\" (Window > Behaviour) off"},
-	{text: "for Shift+Alt+Enter."},
+	{text: "With PuTTY's default settings, Alt+Shift+Arrows"},
+	{text: "arrive without Shift and mark character by"},
+	{text: "character, like Alt+Arrows. For word marking, in"},
+	{text: "Configuration > Terminal > Keyboard set:"},
+	{key: "Shift/Ctrl/Alt with arrows", text: "xterm-style bitmap"},
+	{text: "Keep \"Full screen on Alt-Enter\" (Window > Behaviour)"},
+	{text: "off for Shift+Alt+Enter."},
 }
 
 // HelpDialog is the scrollable Help dialog shown over the panels.
@@ -180,8 +178,7 @@ type HelpDialog struct {
 	area Rect
 }
 
-/* Reports whether the event opens the Help dialog (Ctrl+F1). Some
-   terminals report Ctrl+F1 as F25, so both forms are accepted.
+/* Reports whether the event opens the Help dialog (F9).
    Parameters:
    - ev: the key event to check
    Returns:
@@ -189,12 +186,7 @@ type HelpDialog struct {
  */
 func isHelpKey(ev *tcell.EventKey) bool {
 
-	if ev.Key() == tcell.KeyF1 && ev.Modifiers() == tcell.ModCtrl {
-
-		return true
-	}
-
-	return ev.Key() == tcell.KeyF25 && ev.Modifiers() == tcell.ModNone
+	return ev.Key() == tcell.KeyF9 && ev.Modifiers() == tcell.ModNone
 }
 
 /* Shows the dialog scrolled to the top.
