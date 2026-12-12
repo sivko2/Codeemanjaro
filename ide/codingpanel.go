@@ -55,9 +55,6 @@ const (
 	// Cutting or pasting text; always a separate undo step.
 	editClipboard
 
-	// Moving lines up or down; consecutive moves are one undo step.
-	editMoveLine
-
 	// Deleting whole lines; always a separate undo step.
 	editDeleteLine
 )
@@ -991,12 +988,6 @@ func (p *CodingPanel) HandleKey(ev *tcell.EventKey) {
 
 	if p.find.mode != findClosed {
 		p.handleFindKey(ev)
-
-		return
-	}
-
-	if delta := moveLineDirection(ev); delta != 0 {
-		p.moveLines(delta)
 
 		return
 	}

@@ -4,34 +4,6 @@ import (
 	"github.com/gdamore/tcell/v2"
 )
 
-/* Reports whether the event moves the current line up or down: Alt+Up or
-   Alt+Down without Ctrl and Shift (Alt+Shift+Up/Down marks text).
-   Parameters:
-   - ev: the key event to check
-   Returns:
-   - int: -1 to move up, 1 to move down, 0 if the event does not move lines
- */
-func moveLineDirection(ev *tcell.EventKey) int {
-
-	if ev.Modifiers()&(tcell.ModAlt|tcell.ModCtrl|tcell.ModShift) != tcell.ModAlt {
-
-		return 0
-	}
-
-	switch ev.Key() {
-
-	case tcell.KeyUp:
-
-		return -1
-
-	case tcell.KeyDown:
-
-		return 1
-	}
-
-	return 0
-}
-
 /* Reports whether the event opens Find (F7).
    Parameters:
    - ev: the key event to check
@@ -74,47 +46,6 @@ func (p *CodingPanel) lineRange() (int, int) {
 	}
 
 	return r1, r2
-}
-
-/* Moves the cursor line, or all marked lines, one line up or down. The
-   cursor and the marking move with the lines. Consecutive moves are one
-   undo step.
-   Parameters:
-   - delta: -1 to move up, 1 to move down
- */
-func (p *CodingPanel) moveLines(delta int) {
-	r1, r2 := p.lineRange()
-
-	if (delta < 0 && r1 == 0) || (delta > 0 && r2+1 >= len(p.lines)) {
-
-		return
-	}
-
-	p.beginEdit(editMoveLine)
-	block := p.lines[r1 : r2+1]
-	lines := make([][]rune, 0, len(p.lines))
-
-	if delta < 0 {
-		lines = append(lines, p.lines[:r1-1]...)
-		lines = append(lines, block...)
-		lines = append(lines, p.lines[r1-1])
-		lines = append(lines, p.lines[r2+1:]...)
-	} else {
-		lines = append(lines, p.lines[:r1]...)
-		lines = append(lines, p.lines[r2+1])
-		lines = append(lines, block...)
-		lines = append(lines, p.lines[r2+2:]...)
-	}
-
-	p.lines = lines
-	p.row += delta
-
-	if p.selection.active {
-		p.selection.row += delta
-	}
-
-	p.changed()
-	p.invalidateStates(min(r1, r1+delta))
 }
 
 /* Deletes the cursor line, or all marked lines, as one undo step. The
