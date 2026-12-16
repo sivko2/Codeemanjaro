@@ -355,6 +355,12 @@ func (a *App) handleKey(ev *tcell.EventKey) {
 	case isNextFocusKey(ev):
 		a.moveFocus(1)
 
+	case isBuildKey(ev):
+		a.runProjectCommand(false)
+
+	case isRunKey(ev):
+		a.runProjectCommand(true)
+
 	case !a.isVisible(a.focus):
 
 		return
@@ -367,12 +373,6 @@ func (a *App) handleKey(ev *tcell.EventKey) {
 
 	case codingKeys && ctrlLetter(ev) == 'g' && a.coding.find.mode == findClosed:
 		a.askGoToLine()
-
-	case a.focus == FocusCoding && isBuildKey(ev):
-		a.runProjectCommand(false)
-
-	case a.focus == FocusCoding && isRunKey(ev):
-		a.runProjectCommand(true)
 
 	default:
 		a.focusedPanel().HandleKey(ev)

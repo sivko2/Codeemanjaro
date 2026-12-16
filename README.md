@@ -42,6 +42,8 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
 | Shift+Alt+F | Show only the file panel                               |
 | Shift+Alt+C | Show only the console panel                            |
 | Shift+Alt+Enter | Show all three panels (Alt+Enter where the terminal does not report Shift) |
+| F5          | Build the project in the console                       |
+| F6          | Run the project in the console                         |
 | F9          | Show the Help dialog (Enter or Esc closes it)          |
 | F12         | Show the About dialog (CLOSE button: Enter, Esc or mouse click closes it) |
 | F10         | Close the application; a dialog asks YES or NO         |
@@ -165,20 +167,20 @@ current line, the number of lines and the column on screen (a tab counts up to t
 | Key                     | Action                                               |
 |-------------------------|------------------------------------------------------|
 | Alt+Arrows              | Mark text character by character (Up/Down: by line)  |
-| Alt+Shift+Left / Right  | Mark text word by word                               |
-| Alt+Shift+Up / Down     | Mark word by word to the line above / below          |
 | Mouse drag              | Mark text                                            |
 | Ctrl+X / Ctrl+C         | Cut / copy the marked text                           |
 | Ctrl+V                  | Paste, replacing the marked text                     |
 
-**Find, build and run**
+**Find**
 
 | Key                     | Action                                               |
 |-------------------------|------------------------------------------------------|
 | F7                      | Find                                                 |
 | F8                      | Find & Replace                                       |
-| F5                      | Build the project in the console                     |
-| F6                      | Run the project in the console                       |
+
+### Build and run
+
+F5 and F6 work with focus on any panel, also when the coding panel is hidden.
 
 F5 builds the project: `make` if a Makefile exists, otherwise `go build` if a go.mod file exists.
 F6 runs it: `go run .` if a go.mod file exists, otherwise the binary built by the Makefile. The
@@ -188,15 +190,12 @@ that is not a common one like `all` or `clean`. The working directory is searche
 shell, which is shown if it was hidden; F6 also moves focus to the console so that the program
 can read input. The shell's own current directory does not change. If a program is still running
 in the console (detected on Linux and macOS), the command is not sent and the editor title says
-so.
+so; when the coding panel is hidden, such messages appear in a popup dialog with an OK button.
+F5 and F6 are not passed to the console shell.
 
 When another program, for example `go fmt` typed in the console, changes the open file on disk
 while it has no unsaved changes, the editor reloads it, keeping the cursor position; Ctrl+Z
 undoes the reload.
-
-Alt+Shift+Up / Down mark from the previous cursor position to the same column on the line above
-/ below, extended to the start (Up) or end (Down) of the word the cursor lands in, so the
-marking always covers whole words.
 
 Typing, Enter, Tab, Backspace or Delete replaces the marked text; any other cursor movement
 removes the marking. Cut and paste are each a single undo step. Copied text is also sent to
@@ -248,18 +247,9 @@ Alt+M, F and C act like them.
 
 ### PuTTY
 
-With its default keyboard settings PuTTY does not send Shift with arrow keys. Alt+Arrows (mark
-character by character) work, but word marking does not:
-
-| Key                    | Default PuTTY sends | Effect in codee                          | PuTTY setting that fixes it    |
-|------------------------|---------------------|------------------------------------------|--------------------------------|
-| Alt+Shift+Left / Right | Alt+Left / Right    | Marks by character instead of by word    | Arrow keys: xterm-style bitmap |
-| Alt+Shift+Up / Down    | Alt+Up / Down       | Marks by line instead of by whole words  | Arrow keys: xterm-style bitmap |
-
-The setting is in Configuration > Terminal > Keyboard ("Shift/Ctrl/Alt with the arrow keys",
-PuTTY 0.76 or newer). Save the session afterwards. All other codee keys work with the default
-settings: F5-F10, F12, Alt+letters, Shift+Alt+letters, Shift+Alt+Enter, Alt+Arrows,
-Alt+Home/End, Home/End, PgUp/PgDn, Shift+Tab, Delete and the Ctrl+letter keys. PuTTY's "Full screen on Alt-Enter" option (Window > Behaviour) must stay off for Shift+Alt+Enter.
+All codee keys work with PuTTY's default keyboard settings: F5-F10, F12, Alt+letters,
+Shift+Alt+letters, Shift+Alt+Enter, Alt+Arrows, Alt+Home/End, Home/End, PgUp/PgDn, Shift+Tab,
+Delete and the Ctrl+letter keys. PuTTY's "Full screen on Alt-Enter" option (Window > Behaviour) must stay off for Shift+Alt+Enter.
 
 ## Building
 

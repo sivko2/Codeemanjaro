@@ -2,7 +2,6 @@ package ide
 
 import (
 	"strings"
-	"unicode"
 
 	"github.com/gdamore/tcell/v2"
 )
@@ -23,115 +22,8 @@ type Selection struct {
 	col int
 }
 
-/* Reports whether the event marks text word by word: Alt+Shift with an
-   arrow key.
-   Parameters:
-   - ev: the key event to check
-   Returns:
-   - bool: true if the key extends the marked text by a word
- */
-func isWordMarkKey(ev *tcell.EventKey) bool {
-
-	return isMarkKey(ev) && ev.Modifiers()&tcell.ModShift != 0
-}
-
-/* Reports whether a character belongs to a word: a letter, a digit or an
-   underscore.
-   Parameters:
-   - r: the character
-   Returns:
-   - bool: true for word characters
- */
-func isWordRune(r rune) bool {
-
-	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
-}
-
-/* Moves the cursor to the start of the word left of it, or to the end of
-   the previous line at the start of a line.
- */
-func (p *CodingPanel) moveWordLeft() {
-
-	if p.col == 0 {
-		p.moveLeft()
-
-		return
-	}
-
-	line := p.lines[p.row]
-
-	for p.col > 0 && !isWordRune(line[p.col-1]) {
-		p.col--
-	}
-
-	for p.col > 0 && isWordRune(line[p.col-1]) {
-		p.col--
-	}
-}
-
-/* Moves the cursor to the end of the word right of it, or to the start of
-   the next line at the end of a line.
- */
-func (p *CodingPanel) moveWordRight() {
-	line := p.lines[p.row]
-
-	if p.col >= len(line) {
-		p.moveRight()
-
-		return
-	}
-
-	for p.col < len(line) && !isWordRune(line[p.col]) {
-		p.col++
-	}
-
-	for p.col < len(line) && isWordRune(line[p.col]) {
-		p.col++
-	}
-}
-
-/* Moves the cursor one line up and then to the start of the word it lands
-   in, so that the marking grows word by word from the previous cursor
-   position. On the first line it moves to the start of the line.
- */
-func (p *CodingPanel) moveWordUp() {
-
-	if p.row == 0 {
-		p.col = 0
-
-		return
-	}
-
-	p.moveRows(-1)
-	line := p.lines[p.row]
-
-	for p.col > 0 && isWordRune(line[p.col-1]) {
-		p.col--
-	}
-}
-
-/* Moves the cursor one line down and then to the end of the word it lands
-   in, so that the marking grows word by word from the previous cursor
-   position. On the last line it moves to the end of the line.
- */
-func (p *CodingPanel) moveWordDown() {
-
-	if p.row+1 >= len(p.lines) {
-		p.col = len(p.lines[p.row])
-
-		return
-	}
-
-	p.moveRows(1)
-	line := p.lines[p.row]
-
-	for p.col < len(line) && isWordRune(line[p.col]) {
-		p.col++
-	}
-}
-
-/* Reports whether the event marks text: Alt or Alt+Shift with an arrow
-   key, without Ctrl.
+/* Reports whether the event marks text: Alt with an arrow key, without
+   Ctrl.
    Parameters:
    - ev: the key event to check
    Returns:
