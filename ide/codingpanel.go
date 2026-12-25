@@ -1075,38 +1075,18 @@ func (p *CodingPanel) HandleKey(ev *tcell.EventKey) {
 		p.deleteForward()
 
 	case tcell.KeyLeft:
-
-		if isWordMarkKey(ev) {
-			p.moveWordLeft()
-		} else {
-			p.moveLeft()
-		}
+		p.moveLeft()
 
 	case tcell.KeyRight:
-
-		if isWordMarkKey(ev) {
-			p.moveWordRight()
-		} else {
-			p.moveRight()
-		}
+		p.moveRight()
 
 	case tcell.KeyUp:
-
-		if isWordMarkKey(ev) {
-			p.moveWordUp()
-		} else {
-			p.moveRows(-1)
-			keepColumn = true
-		}
+		p.moveRows(-1)
+		keepColumn = true
 
 	case tcell.KeyDown:
-
-		if isWordMarkKey(ev) {
-			p.moveWordDown()
-		} else {
-			p.moveRows(1)
-			keepColumn = true
-		}
+		p.moveRows(1)
+		keepColumn = true
 
 	case tcell.KeyPgUp:
 		p.moveRows(-p.pageRows)

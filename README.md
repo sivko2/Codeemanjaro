@@ -4,7 +4,7 @@ Codeemanjaro, also known as **codee**, is a terminal-based IDE for coding, build
 debugging applications written in **C**, **C++** and **Go**. It is written in Go and runs
 on Linux, macOS and Windows.
 
-Current version: **v1.1** (the About dialog shows `Codeemanjaro v1.1-b<BUILD>`, where `<BUILD>` is
+Current version: **v1.2** (the About dialog shows `Codeemanjaro v1.2-b<BUILD>`, where `<BUILD>` is
 the number in the `ide/BUILD_COUNTER` file). The title bar shows
 `Codeemanjaro by kendoka Roman - <ROOT PATH OF PROJECT>`.
 
@@ -18,15 +18,16 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
 - **File panel** (left): browse files and directories, open files in the editor, create and delete files.
 - **Coding panel** (center): editor with line numbers, scrollbars, auto-save,
   undo/redo, marking text, cut/copy/paste, Find, Find & Replace, Go to line, deleting
-  lines and syntax coloring for Go (`*.go`), C (`*.c`, `*.h`) and C++ (`*.cpp`, `*.hpp`; `*.h` too
-  in a C++ project).
+  lines and syntax coloring for Go (`*.go`), C (`*.c`, `*.h`), C++ (`*.cpp`, `*.hpp`; `*.h` too
+  in a C++ project), `go.mod`, Makefiles (`Makefile`, `GNUmakefile`, `*.mk`), shell scripts
+  (`*.sh`, `*.bash`) and Markdown (`*.md`).
 - **Console panel** (bottom): a shell (bash) for build and run tasks, with a scrollable history
   and reset (Ctrl+R).
 - Mouse support: click to focus a panel, open files and place the editor cursor; drag to mark text;
   click dialog buttons.
 - **Help dialog** (F9): scrollable overview of all keys.
 - **About dialog** (F12): application name, version, description, copyright and a CLOSE button.
-- **Quit dialog** (F10): asks YES / NO before closing the application.
+- **Quit dialog** (F10): asks YES / NO before closing the application; NO is preselected.
 
 ## Keys
 
@@ -38,13 +39,12 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
 | Alt+M       | Show/hide the coding panel                             |
 | Alt+F       | Show/hide the file panel                               |
 | Alt+C       | Show/hide the console panel                            |
-| Shift+Alt+M | Show only the coding panel                             |
-| Shift+Alt+F | Show only the file panel                               |
-| Shift+Alt+C | Show only the console panel                            |
-| Shift+Alt+Enter | Show all three panels (Alt+Enter where the terminal does not report Shift) |
+| Alt+Enter   | Show all three panels                                  |
+| F5          | Build the project in the console                       |
+| F6          | Run the project in the console                         |
 | F9          | Show the Help dialog (Enter or Esc closes it)          |
 | F12         | Show the About dialog (CLOSE button: Enter, Esc or mouse click closes it) |
-| F10         | Close the application; a dialog asks YES or NO         |
+| F10         | Close the application; a dialog asks YES or NO (NO is preselected) |
 | Mouse click | Give focus to the clicked panel                        |
 
 All three panels can be hidden. Without the coding panel the console takes the full height on the
@@ -78,6 +78,8 @@ The quit, delete, new file and go to line dialogs work the same way:
 | Esc                          | NO / CANCEL                                          |
 | Mouse click                  | Choose a button or focus the input field             |
 
+In the quit and delete dialogs NO has focus when they open, so Enter alone does nothing.
+
 The button with focus is shown in red; the other buttons are dark gray.
 
 ### File panel
@@ -105,8 +107,15 @@ again.
 
 Enter (or a mouse click) on a file opens it in the editor if it is a text file or an empty file,
 whatever its name or extension. Binary files (a NUL byte or invalid UTF-8 in the first 8000
-bytes) are not opened; the file panel shows a notice instead. The editor remembers the cursor and
+bytes) are not opened; the file panel shows a notice such as `<file> is a binary file` at
+the bottom of the panel, below the list. The editor remembers the cursor and
 scroll position of each file, so a file looks the same when you come back to it.
+
+The file panel refreshes itself: every second it checks the current directory and updates the
+list when files or directories were added or deleted, by codee or by another program such as a
+build in the console. The selected entry stays selected; if it was deleted, the selection keeps
+its position. If the current directory itself is deleted, the panel moves up to the nearest
+existing directory inside the working directory.
 
 ### Help and About dialogs
 
@@ -165,20 +174,20 @@ current line, the number of lines and the column on screen (a tab counts up to t
 | Key                     | Action                                               |
 |-------------------------|------------------------------------------------------|
 | Alt+Arrows              | Mark text character by character (Up/Down: by line)  |
-| Alt+Shift+Left / Right  | Mark text word by word                               |
-| Alt+Shift+Up / Down     | Mark word by word to the line above / below          |
 | Mouse drag              | Mark text                                            |
 | Ctrl+X / Ctrl+C         | Cut / copy the marked text                           |
 | Ctrl+V                  | Paste, replacing the marked text                     |
 
-**Find, build and run**
+**Find**
 
 | Key                     | Action                                               |
 |-------------------------|------------------------------------------------------|
 | F7                      | Find                                                 |
 | F8                      | Find & Replace                                       |
-| F5                      | Build the project in the console                     |
-| F6                      | Run the project in the console                       |
+
+### Build and run
+
+F5 and F6 work with focus on any panel, also when the coding panel is hidden.
 
 F5 builds the project: `make` if a Makefile exists, otherwise `go build` if a go.mod file exists.
 F6 runs it: `go run .` if a go.mod file exists, otherwise the binary built by the Makefile. The
@@ -188,15 +197,12 @@ that is not a common one like `all` or `clean`. The working directory is searche
 shell, which is shown if it was hidden; F6 also moves focus to the console so that the program
 can read input. The shell's own current directory does not change. If a program is still running
 in the console (detected on Linux and macOS), the command is not sent and the editor title says
-so.
+so; when the coding panel is hidden, such messages appear in a popup dialog with an OK button.
+F5 and F6 are not passed to the console shell.
 
 When another program, for example `go fmt` typed in the console, changes the open file on disk
 while it has no unsaved changes, the editor reloads it, keeping the cursor position; Ctrl+Z
 undoes the reload.
-
-Alt+Shift+Up / Down mark from the previous cursor position to the same column on the line above
-/ below, extended to the start (Up) or end (Down) of the word the cursor lands in, so the
-marking always covers whole words.
 
 Typing, Enter, Tab, Backspace or Delete replaces the marked text; any other cursor movement
 removes the marking. Cut and paste are each a single undo step. Copied text is also sent to
@@ -238,28 +244,15 @@ unless the searched text contains an upper case letter (smart case). Each replac
 
 ### Keys reserved or changed by terminals
 
-Most terminals, PuTTY included, send Shift+Alt+Enter just like Alt+Enter, as Esc followed by
-Enter without Shift, so there Alt+Enter also shows all three panels. Terminals with an extended keyboard protocol report Shift,
-and there only Shift+Alt+Enter does.
 Desktop environments or terminal emulators may reserve some keys (for example F10, F11 or
 Alt+Enter for full screen) for themselves; free them in the terminal settings if they do not
-reach codee. Shift+Alt+M, F and C are recognised by the upper case letter, so with Caps Lock on
-Alt+M, F and C act like them.
+reach codee. Alt+M, F and C ignore Shift and Caps Lock, and Alt+Enter ignores Shift.
 
 ### PuTTY
 
-With its default keyboard settings PuTTY does not send Shift with arrow keys. Alt+Arrows (mark
-character by character) work, but word marking does not:
-
-| Key                    | Default PuTTY sends | Effect in codee                          | PuTTY setting that fixes it    |
-|------------------------|---------------------|------------------------------------------|--------------------------------|
-| Alt+Shift+Left / Right | Alt+Left / Right    | Marks by character instead of by word    | Arrow keys: xterm-style bitmap |
-| Alt+Shift+Up / Down    | Alt+Up / Down       | Marks by line instead of by whole words  | Arrow keys: xterm-style bitmap |
-
-The setting is in Configuration > Terminal > Keyboard ("Shift/Ctrl/Alt with the arrow keys",
-PuTTY 0.76 or newer). Save the session afterwards. All other codee keys work with the default
-settings: F5-F10, F12, Alt+letters, Shift+Alt+letters, Shift+Alt+Enter, Alt+Arrows,
-Alt+Home/End, Home/End, PgUp/PgDn, Shift+Tab, Delete and the Ctrl+letter keys. PuTTY's "Full screen on Alt-Enter" option (Window > Behaviour) must stay off for Shift+Alt+Enter.
+All codee keys work with PuTTY's default keyboard settings: F5-F10, F12, Alt+letters,
+Alt+Enter, Alt+Arrows, Alt+Home/End, Home/End, PgUp/PgDn, Shift+Tab,
+Delete and the Ctrl+letter keys. PuTTY's "Full screen on Alt-Enter" option (Window > Behaviour) must stay off for Alt+Enter.
 
 ## Building
 
@@ -323,7 +316,7 @@ read from `ide/version.go` and `ide/BUILD_COUNTER`, so it always matches the ver
 application. Install with:
 
 ```sh
-sudo dpkg -i dist/codee_1.1-b<BUILD>_amd64.deb
+sudo dpkg -i dist/codee_1.2-b<BUILD>_amd64.deb
 ```
 
 and remove with `sudo dpkg -r codee`.

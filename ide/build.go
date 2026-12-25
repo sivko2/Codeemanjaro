@@ -296,9 +296,26 @@ func isObjectFile(name string) bool {
 	return false
 }
 
-/* Builds (F5) or runs (F6) the project in the console panel. The open file
-   is saved first and the console is shown; running moves focus to the
-   console so that the program can receive input.
+/* Shows a build or run message in the title of the coding panel, or in a
+   popup dialog with an OK button when the coding panel is hidden.
+   Parameters:
+   - msg: the message to show
+ */
+func (a *App) showProjectNotice(msg string) {
+
+	if a.showCoding {
+		a.coding.notice = msg
+
+		return
+	}
+
+	a.dialog.openConfirm("Build and run", msg, []string{"OK"}, nil)
+}
+
+/* Builds (F5) or runs (F6) the project in the console panel. Works with
+   focus on any panel. The open file is saved first and the console is
+   shown; running moves focus to the console so that the program can
+   receive input.
    Parameters:
    - run: true to run the project, false to build it
  */
@@ -311,13 +328,13 @@ func (a *App) runProjectCommand(run bool) {
 	}
 
 	if msg != "" {
-		a.coding.notice = msg
+		a.showProjectNotice(msg)
 
 		return
 	}
 
 	if msg := a.console.RunCommand(cmd); msg != "" {
-		a.coding.notice = msg
+		a.showProjectNotice(msg)
 
 		return
 	}

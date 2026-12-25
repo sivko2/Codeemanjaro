@@ -47,7 +47,8 @@ func ctrlLetter(ev *tcell.EventKey) rune {
 	return 0
 }
 
-/* Reports whether the event is Alt with the given letter.
+/* Reports whether the event is Alt with the given letter. Shift and Caps
+   Lock are ignored, so an upper case letter matches as well.
    Parameters:
    - ev: the key event to check
    - letter: the lower case letter of the combination
@@ -65,76 +66,10 @@ func isAltLetter(ev *tcell.EventKey, letter rune) bool {
 	return unicode.ToLower(ev.Rune()) == letter
 }
 
-/* Reports whether the event is Shift+Alt with the given letter. Most
-   terminals do not report Shift for letters, so an upper case letter with
-   Alt counts as Shift+Alt as well.
-   Parameters:
-   - ev: the key event to check
-   - letter: the lower case letter of the combination
-   Returns:
-   - bool: true if the event matches Shift+Alt+letter
- */
-func isShiftAltLetter(ev *tcell.EventKey, letter rune) bool {
-
-	if !isAltLetter(ev, letter) {
-
-		return false
-	}
-
-	return ev.Modifiers()&tcell.ModShift != 0 || unicode.IsUpper(ev.Rune())
-}
-
-/* Reports whether the event is Alt with the given letter and without
-   Shift.
-   Parameters:
-   - ev: the key event to check
-   - letter: the lower case letter of the combination
-   Returns:
-   - bool: true if the event matches Alt+letter without Shift
- */
-func isPlainAltLetter(ev *tcell.EventKey, letter rune) bool {
-
-	return isAltLetter(ev, letter) && !isShiftAltLetter(ev, letter)
-}
-
-/* Reports whether the event shows only the coding panel (Shift+Alt+M).
-   Parameters:
-   - ev: the key event to check
-   Returns:
-   - bool: true if only the coding panel should be shown
- */
-func isSoloCodingKey(ev *tcell.EventKey) bool {
-
-	return isShiftAltLetter(ev, 'm')
-}
-
-/* Reports whether the event shows only the file panel (Shift+Alt+F).
-   Parameters:
-   - ev: the key event to check
-   Returns:
-   - bool: true if only the file panel should be shown
- */
-func isSoloFilesKey(ev *tcell.EventKey) bool {
-
-	return isShiftAltLetter(ev, 'f')
-}
-
-/* Reports whether the event shows only the console panel (Shift+Alt+C).
-   Parameters:
-   - ev: the key event to check
-   Returns:
-   - bool: true if only the console panel should be shown
- */
-func isSoloConsoleKey(ev *tcell.EventKey) bool {
-
-	return isShiftAltLetter(ev, 'c')
-}
-
-/* Reports whether the event shows all three panels (Shift+Alt+Enter).
-   Terminals with an extended keyboard protocol report it as Enter with
-   Shift and Alt. Most terminals send it, like Alt+Enter, as Esc followed
-   by a carriage return without Shift, which tcell reports as Alt+Ctrl+M;
-   that form is accepted as well.
+/* Reports whether the event shows all three panels (Alt+Enter). Shift is
+   ignored. Most terminals send Alt+Enter as Esc followed by a carriage
+   return, which tcell reports as Alt+Ctrl+M; terminals with an extended
+   keyboard protocol report it as Enter with Alt. Both forms are accepted.
    Parameters:
    - ev: the key event to check
    Returns:
@@ -150,7 +85,7 @@ func isShowAllKey(ev *tcell.EventKey) bool {
 
 	if ev.Key() == tcell.KeyEnter {
 
-		return mods&tcell.ModCtrl == 0 && mods&tcell.ModShift != 0
+		return mods&tcell.ModCtrl == 0
 	}
 
 	return ctrlLetter(ev) == 'm'
@@ -164,7 +99,7 @@ func isShowAllKey(ev *tcell.EventKey) bool {
  */
 func isToggleCodingKey(ev *tcell.EventKey) bool {
 
-	return isPlainAltLetter(ev, 'm')
+	return isAltLetter(ev, 'm')
 }
 
 /* Reports whether the event toggles the file panel (Alt+F).
@@ -175,7 +110,7 @@ func isToggleCodingKey(ev *tcell.EventKey) bool {
  */
 func isToggleFilesKey(ev *tcell.EventKey) bool {
 
-	return isPlainAltLetter(ev, 'f')
+	return isAltLetter(ev, 'f')
 }
 
 /* Reports whether the event toggles the console panel (Alt+C).
@@ -186,7 +121,7 @@ func isToggleFilesKey(ev *tcell.EventKey) bool {
  */
 func isToggleConsoleKey(ev *tcell.EventKey) bool {
 
-	return isPlainAltLetter(ev, 'c')
+	return isAltLetter(ev, 'c')
 }
 
 /* Reports whether the event moves focus to the next panel (Shift+Tab).

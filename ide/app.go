@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/mattn/go-runewidth"
@@ -47,6 +48,10 @@ const consolePanelMinHeight = 6
 // SaveRequest is the data of the interrupt event that asks the event loop
 // to auto-save the file open in the coding panel.
 type SaveRequest struct{}
+
+// RefreshRequest is the data of the interrupt event that asks the event
+// loop to check the file panel's directory for added or deleted files.
+type RefreshRequest struct{}
 
 // Focus identifies one of the main screen panels.
 type Focus int
@@ -192,6 +197,7 @@ func (a *App) run() error {
 	_, _, console := a.layout()
 	a.console.resize(console.inner().W, console.inner().H)
 	a.console.start()
+	go a.requestFileRefreshes()
 	a.draw()
 
 	for {
@@ -204,9 +210,15 @@ func (a *App) run() error {
 
 		case *tcell.EventInterrupt:
 
-			if _, ok := ev.Data().(SaveRequest); ok {
+			switch ev.Data().(type) {
+
+			case SaveRequest:
 				a.coding.save()
-			} else {
+
+			case RefreshRequest:
+				a.files.refreshIfChanged()
+
+			default:
 				a.redrawPending.Store(false)
 			}
 
@@ -231,6 +243,20 @@ func (a *App) run() error {
 
 		a.coding.reloadIfChanged()
 		a.draw()
+	}
+}
+
+/* Asks the event loop at a fixed interval to check the file panel's
+   directory, so that files added or deleted by other programs show up.
+   Runs in its own goroutine for the lifetime of the application; a request
+   that does not fit into a full event queue is dropped.
+ */
+func (a *App) requestFileRefreshes() {
+	ticker := time.NewTicker(fileRefreshInterval)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		_ = a.screen.PostEvent(tcell.NewEventInterrupt(RefreshRequest{}))
 	}
 }
 
@@ -326,15 +352,6 @@ func (a *App) handleKey(ev *tcell.EventKey) {
 	case isAboutKey(ev):
 		a.showAbout = true
 
-	case isSoloCodingKey(ev):
-		a.showOnly(FocusCoding)
-
-	case isSoloFilesKey(ev):
-		a.showOnly(FocusFiles)
-
-	case isSoloConsoleKey(ev):
-		a.showOnly(FocusConsole)
-
 	case isShowAllKey(ev):
 		a.showCoding = true
 		a.showFiles = true
@@ -355,6 +372,12 @@ func (a *App) handleKey(ev *tcell.EventKey) {
 	case isNextFocusKey(ev):
 		a.moveFocus(1)
 
+	case isBuildKey(ev):
+		a.runProjectCommand(false)
+
+	case isRunKey(ev):
+		a.runProjectCommand(true)
+
 	case !a.isVisible(a.focus):
 
 		return
@@ -368,29 +391,13 @@ func (a *App) handleKey(ev *tcell.EventKey) {
 	case codingKeys && ctrlLetter(ev) == 'g' && a.coding.find.mode == findClosed:
 		a.askGoToLine()
 
-	case a.focus == FocusCoding && isBuildKey(ev):
-		a.runProjectCommand(false)
-
-	case a.focus == FocusCoding && isRunKey(ev):
-		a.runProjectCommand(true)
-
 	default:
 		a.focusedPanel().HandleKey(ev)
 	}
 }
 
-/* Shows only the given panel, hides the other two and moves focus to it.
-   Parameters:
-   - focus: the panel to show
- */
-func (a *App) showOnly(focus Focus) {
-	a.showCoding = focus == FocusCoding
-	a.showFiles = focus == FocusFiles
-	a.showConsole = focus == FocusConsole
-	a.setFocus(focus)
-}
-
-/* Opens the dialog that asks whether to close the application.
+/* Opens the dialog that asks whether to close the application. NO has
+   focus, so that Enter alone does not close it.
  */
 func (a *App) askQuit() {
 	a.dialog.openConfirm("Quit", "Do you really want to close the application?", []string{"YES", "NO"}, func(button int, text string) string {
@@ -398,6 +405,7 @@ func (a *App) askQuit() {
 
 		return ""
 	})
+	a.dialog.focus = 1
 }
 
 /* Asks whether to delete the file selected in the file panel and deletes
