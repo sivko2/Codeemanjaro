@@ -8,6 +8,8 @@ Current version: **v1.2** (the About dialog shows `Codeemanjaro v1.2-b<BUILD>`, 
 the number in the `ide/BUILD_COUNTER` file). The title bar shows
 `Codeemanjaro by kendoka Roman - <ROOT PATH OF PROJECT>`.
 
+![Codeemanjaro screenshot](screen.png)
+
 ## Features
 
 - Full-screen terminal UI on the alternate screen; the original screen is restored on exit.
