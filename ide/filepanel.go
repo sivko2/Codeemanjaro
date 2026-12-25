@@ -5,9 +5,14 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 )
+
+// Interval at which the file panel checks its directory for added or
+// deleted files.
+const fileRefreshInterval = time.Second
 
 // Name of the entry that moves one directory level up.
 const parentEntry = ".."
@@ -147,6 +152,92 @@ func (p *FilePanel) reload(selectName string) {
 	p.clampSelection()
 }
 
+/* Reloads the listing when files or directories were added to or deleted
+   from the current directory, for example by a build in the console. The
+   selected entry stays selected; if it was deleted, the selection keeps
+   its position. If the current directory itself was deleted, the panel
+   moves up to the nearest existing directory inside the working directory.
+   Returns:
+   - bool: true if the listing changed
+ */
+func (p *FilePanel) refreshIfChanged() bool {
+	dir := p.dir
+
+	for dir != p.root {
+		info, err := os.Stat(dir)
+
+		if err == nil && info.IsDir() {
+
+			break
+		}
+
+		dir = filepath.Dir(dir)
+	}
+
+	if dir != p.dir {
+		p.dir = dir
+		p.selected = 0
+		p.reload("")
+
+		return true
+	}
+
+	old := p.entries
+	selectedName := ""
+
+	if p.selected < len(old) {
+		selectedName = old[p.selected].name
+	}
+
+	index := p.selected
+	p.reload("")
+
+	if sameEntries(old, p.entries) {
+
+		return false
+	}
+
+	p.selected = index
+
+	for i, entry := range p.entries {
+
+		if entry.name == selectedName {
+			p.selected = i
+
+			break
+		}
+	}
+
+	p.clampSelection()
+
+	return true
+}
+
+/* Reports whether two listings have the same entries in the same order.
+   Parameters:
+   - a: the first listing
+   - b: the second listing
+   Returns:
+   - bool: true if both listings are equal
+ */
+func sameEntries(a, b []FileEntry) bool {
+
+	if len(a) != len(b) {
+
+		return false
+	}
+
+	for i := range a {
+
+		if a[i] != b[i] {
+
+			return false
+		}
+	}
+
+	return true
+}
+
 /* Reports whether a directory item is a directory, following symbolic links.
    Parameters:
    - item: the directory item
@@ -194,7 +285,8 @@ func (p *FilePanel) clampSelection() {
 	}
 }
 
-/* Draws the entry list, scrolling so that the selected entry is visible.
+/* Draws the entry list, scrolling so that the selected entry is visible,
+   and messages such as "<file> is a binary file" below it.
    Parameters:
    - screen: the screen to draw on
    - area: the inner area of the panel
@@ -211,12 +303,13 @@ func (p *FilePanel) Draw(screen tcell.Screen, area Rect, focused bool) {
 	y := area.Y
 	p.listArea = Rect{}
 
-	for _, message := range []string{p.err, p.notice} {
+	// Messages such as "<file> is a binary file" are shown at the bottom
+	// of the panel, below the list.
+	for _, message := range []string{p.notice, p.err} {
 
 		if message != "" && rows > 0 {
-			drawLine(screen, area.X, y, area.W, message, fileErrorStyle)
-			y++
 			rows--
+			drawLine(screen, area.X, y+rows, area.W, message, fileErrorStyle)
 		}
 	}
 

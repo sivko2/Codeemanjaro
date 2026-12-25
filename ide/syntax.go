@@ -35,6 +35,30 @@ var commentStyle = tcell.StyleDefault.Foreground(tcell.ColorOliveDrab).Italic(tr
 // Style of C and C++ preprocessor directives.
 var preprocessorStyle = tcell.StyleDefault.Foreground(tcell.ColorOrchid)
 
+// Style of shell and Makefile variable references such as $HOME or $(CC).
+var variableStyle = tcell.StyleDefault.Foreground(tcell.ColorOrchid)
+
+// Style of Makefile rule targets.
+var targetStyle = tcell.StyleDefault.Foreground(tcell.ColorKhaki).Bold(true)
+
+// Style of Markdown headings.
+var headingStyle = tcell.StyleDefault.Foreground(tcell.ColorGold).Bold(true)
+
+// Style of Markdown list markers, block quote markers and horizontal rules.
+var markerStyle = tcell.StyleDefault.Foreground(tcell.ColorOrchid).Bold(true)
+
+// Style of Markdown inline code and fenced code blocks.
+var codeStyle = tcell.StyleDefault.Foreground(tcell.ColorSandyBrown)
+
+// Style of Markdown bold and italic text.
+var emphasisStyle = tcell.StyleDefault.Foreground(tcell.ColorWhite).Bold(true)
+
+// Style of Markdown link and image texts.
+var linkTextStyle = tcell.StyleDefault.Foreground(tcell.ColorMediumAquamarine).Underline(true)
+
+// Style of Markdown link and image targets.
+var linkURLStyle = tcell.StyleDefault.Foreground(tcell.ColorGray)
+
 // SyntaxLanguage describes the lexical rules and word lists of a language
 // used for syntax coloring.
 type SyntaxLanguage struct {
@@ -61,6 +85,21 @@ type SyntaxLanguage struct {
 
 	// True if a single quote can separate digits in numbers, e.g. 1'000.
 	digitSeparators bool
+
+	// True if '#' starts a line comment instead of // and /* */.
+	hashComments bool
+
+	// True if $NAME, ${NAME} and $(NAME) are variable references.
+	dollarVariables bool
+
+	// True if a target before ':' at the start of a line is a Makefile rule.
+	makeTargets bool
+
+	// True if words such as v1.2.3 are module versions, colored as numbers.
+	versionWords bool
+
+	// True if the file is Markdown, which has its own line based coloring.
+	markdown bool
 }
 
 // LexState is the lexer state carried from the end of one line to the
@@ -77,6 +116,9 @@ const (
 
 	// Inside a Go raw string literal.
 	lexRawString
+
+	// Inside a Markdown fenced code block.
+	lexCodeFence
 )
 
 /* Builds a set from a space separated list of words.
@@ -143,17 +185,75 @@ var cppLanguage = &SyntaxLanguage{
 	digitSeparators: true,
 }
 
+// Syntax rules of shell scripts.
+var shellLanguage = &SyntaxLanguage{
+	name: "Shell",
+	keywords: wordSet("if then else elif fi case esac for select while until do done in function " +
+		"time return break continue local export readonly declare typeset unset shift exit"),
+	types:     map[string]bool{},
+	constants: wordSet("true false"),
+	builtins: wordSet("echo printf read cd pwd test source eval exec set trap wait kill alias unalias " +
+		"getopts let mapfile type command builtin hash ulimit umask"),
+	hashComments:    true,
+	dollarVariables: true,
+}
+
+// Syntax rules of Makefiles.
+var makeLanguage = &SyntaxLanguage{
+	name: "Makefile",
+	keywords: wordSet("ifeq ifneq ifdef ifndef else endif include sinclude define endef " +
+		"export unexport override private vpath"),
+	types:     map[string]bool{},
+	constants: map[string]bool{},
+	builtins: wordSet("subst patsubst strip findstring filter sort word wordlist words " +
+		"firstword lastword dir notdir suffix basename addsuffix addprefix join wildcard realpath " +
+		"abspath error warning info shell origin flavor foreach if or and call eval file value"),
+	hashComments:    true,
+	dollarVariables: true,
+	makeTargets:     true,
+}
+
+// Syntax rules of go.mod files.
+var goModLanguage = &SyntaxLanguage{
+	name:         "go.mod",
+	keywords:     wordSet("module go toolchain godebug require replace exclude retract tool ignore"),
+	types:        map[string]bool{},
+	constants:    wordSet("indirect"),
+	builtins:     map[string]bool{},
+	rawStrings:   true,
+	versionWords: true,
+}
+
+// Syntax rules of Markdown files.
+var markdownLanguage = &SyntaxLanguage{
+	name:     "Markdown",
+	markdown: true,
+}
+
 // Languages selected by lower case file extension.
 var syntaxLanguages = map[string]*SyntaxLanguage{
-	".go":  goLanguage,
-	".c":   cLanguage,
-	".h":   cLanguage,
-	".cpp": cppLanguage,
-	".hpp": cppLanguage,
+	".go":   goLanguage,
+	".c":    cLanguage,
+	".h":    cLanguage,
+	".cpp":  cppLanguage,
+	".hpp":  cppLanguage,
+	".sh":   shellLanguage,
+	".bash": shellLanguage,
+	".mk":   makeLanguage,
+	".md":   markdownLanguage,
+}
+
+// Languages selected by lower case file name, for files without a
+// meaningful extension.
+var syntaxFileNames = map[string]*SyntaxLanguage{
+	"makefile":    makeLanguage,
+	"gnumakefile": makeLanguage,
+	"go.mod":      goModLanguage,
 }
 
 /* Returns the syntax rules for a file based on its extension. A *.h file
-   is colored as C++ when the project is detected as a C++ project.
+   is colored as C++ when the project is detected as a C++ project. A
+   Makefile and go.mod are recognized by their names.
    Parameters:
    - path: the path of the file
    - project: the detected language of the project
@@ -161,6 +261,12 @@ var syntaxLanguages = map[string]*SyntaxLanguage{
    - *SyntaxLanguage: the language, or nil if the file is not colored
  */
 func languageForFile(path string, project ProjectLanguage) *SyntaxLanguage {
+
+	if lang, ok := syntaxFileNames[strings.ToLower(filepath.Base(path))]; ok {
+
+		return lang
+	}
+
 	ext := strings.ToLower(filepath.Ext(path))
 
 	if ext == ".h" && project == LangCpp {
@@ -203,6 +309,11 @@ func isIdentPart(r rune) bool {
    - LexState: the lexer state at the end of the line
  */
 func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.Style, LexState) {
+	if lang.markdown {
+
+		return highlightMarkdown(line, state)
+	}
+
 	styles := make([]tcell.Style, len(line))
 
 	for i := range styles {
@@ -248,6 +359,10 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 		i = highlightDirective(line, styles)
 	}
 
+	if lang.makeTargets && state == lexNormal {
+		highlightMakeTarget(line, styles)
+	}
+
 	for i < len(line) {
 		r := line[i]
 		next := rune(0)
@@ -257,6 +372,17 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 		}
 
 		switch {
+
+		case r == '#' && lang.hashComments && (i == 0 || unicode.IsSpace(line[i-1]) || line[i-1] == ';'):
+			fill(i, len(line), commentStyle)
+
+			return styles, lexNormal
+
+		case r == '$' && lang.dollarVariables:
+			i = highlightVariable(line, i, styles)
+
+		case (r == '/' && next == '/' || r == '/' && next == '*') && lang.hashComments:
+			i++
 
 		case r == '/' && next == '/':
 			fill(i, len(line), commentStyle)
@@ -301,6 +427,17 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 			}
 
 			word := string(line[start:i])
+
+			if lang.versionWords && isVersionStart(line, start) {
+
+				for i < len(line) && (isIdentPart(line[i]) || strings.ContainsRune(".+-", line[i])) {
+					i++
+				}
+
+				fill(start, i, numberStyle)
+
+				continue
+			}
 
 			if style, ok := wordStyle(lang, word); ok {
 				fill(start, i, style)
@@ -531,4 +668,361 @@ func highlightDirective(line []rune, styles []tcell.Style) int {
 	}
 
 	return i
+}
+
+/* Colors a shell or Makefile variable reference that starts at '$': $NAME,
+   a special parameter such as $1 or $@, ${NAME} and $(NAME). A $(...) or
+   ${...} reference ends at its matching closing bracket on the same line.
+   Parameters:
+   - line: the characters of the line
+   - start: the index of the '$'
+   - styles: the styles of the line, updated in place
+   Returns:
+   - int: the index after the reference
+ */
+func highlightVariable(line []rune, start int, styles []tcell.Style) int {
+	i := start + 1
+
+	if i >= len(line) {
+		styles[start] = variableStyle
+
+		return i
+	}
+
+	switch r := line[i]; {
+
+	case r == '(' || r == '{':
+		closing := ')'
+
+		if r == '{' {
+			closing = '}'
+		}
+
+		depth := 0
+
+		for i < len(line) {
+
+			if line[i] == r {
+				depth++
+			} else if line[i] == closing {
+				depth--
+
+				if depth == 0 {
+					i++
+
+					break
+				}
+			}
+
+			i++
+		}
+
+	case isIdentStart(r):
+
+		for i < len(line) && isIdentPart(line[i]) {
+			i++
+		}
+
+	case unicode.IsDigit(r) || strings.ContainsRune("@<^?*+%#!$-", r):
+		i++
+	}
+
+	for k := start; k < i; k++ {
+		styles[k] = variableStyle
+	}
+
+	return i
+}
+
+/* Colors the target of a Makefile rule: the text before a single ':' on a
+   line that does not start with a tab (a recipe) and is not a variable
+   assignment such as NAME := value.
+   Parameters:
+   - line: the characters of the line
+   - styles: the styles of the line, updated in place
+ */
+func highlightMakeTarget(line []rune, styles []tcell.Style) {
+
+	if len(line) == 0 || line[0] == '\t' || line[0] == '#' {
+
+		return
+	}
+
+	for i, r := range line {
+
+		if r == '=' || r == '#' {
+
+			return
+		}
+
+		if r != ':' {
+
+			continue
+		}
+
+		if i+1 < len(line) && (line[i+1] == '=' || line[i+1] == ':' && i+2 < len(line) && line[i+2] == '=') {
+
+			return
+		}
+
+		if strings.TrimSpace(string(line[:i])) == "" {
+
+			return
+		}
+
+		for k := 0; k < i; k++ {
+			styles[k] = targetStyle
+		}
+
+		return
+	}
+}
+
+/* Reports whether a word is a module version such as v1.2.3, which starts
+   with 'v' followed by a digit.
+   Parameters:
+   - line: the characters of the line
+   - start: the index of the first character of the word
+   Returns:
+   - bool: true if the word is a version
+ */
+func isVersionStart(line []rune, start int) bool {
+
+	return line[start] == 'v' && start+1 < len(line) && unicode.IsDigit(line[start+1])
+}
+
+/* Colors a line of a Markdown file: fenced code blocks, headings, block
+   quotes, list markers, horizontal rules and, in other text, inline code,
+   bold and italic text, links and images.
+   Parameters:
+   - line: the characters of the line
+   - state: the lexer state at the start of the line
+   Returns:
+   - []tcell.Style: the style of each character of the line
+   - LexState: the lexer state at the end of the line
+ */
+func highlightMarkdown(line []rune, state LexState) ([]tcell.Style, LexState) {
+	styles := make([]tcell.Style, len(line))
+	trimmed := strings.TrimSpace(string(line))
+	fence := strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~")
+	style := textStyle
+
+	switch {
+
+	case fence:
+		style = markerStyle
+
+	case state == lexCodeFence:
+		style = codeStyle
+
+	case strings.HasPrefix(trimmed, "#"):
+		style = headingStyle
+
+	case isMarkdownRule(trimmed):
+		style = markerStyle
+	}
+
+	for i := range styles {
+		styles[i] = style
+	}
+
+	if fence {
+
+		if state == lexCodeFence {
+
+			return styles, lexNormal
+		}
+
+		return styles, lexCodeFence
+	}
+
+	if state == lexCodeFence {
+
+		return styles, lexCodeFence
+	}
+
+	if style != textStyle {
+
+		return styles, lexNormal
+	}
+
+	i := highlightMarkdownMarker(line, styles)
+	highlightMarkdownInline(line, i, styles)
+
+	return styles, lexNormal
+}
+
+/* Reports whether a trimmed Markdown line is a horizontal rule: three or
+   more '-', '*' or '_' characters, optionally separated by spaces.
+   Parameters:
+   - trimmed: the line without leading and trailing white space
+   Returns:
+   - bool: true if the line is a horizontal rule
+ */
+func isMarkdownRule(trimmed string) bool {
+	text := strings.ReplaceAll(trimmed, " ", "")
+
+	if len(text) < 3 {
+
+		return false
+	}
+
+	return strings.Trim(text, "-") == "" || strings.Trim(text, "*") == "" || strings.Trim(text, "_") == ""
+}
+
+/* Colors the block quote and list markers at the start of a Markdown line,
+   such as "> ", "- ", "* ", "+ " and "1. ".
+   Parameters:
+   - line: the characters of the line
+   - styles: the styles of the line, updated in place
+   Returns:
+   - int: the index where the text after the markers starts
+ */
+func highlightMarkdownMarker(line []rune, styles []tcell.Style) int {
+	i := 0
+
+	for {
+
+		for i < len(line) && (line[i] == ' ' || line[i] == '\t') {
+			i++
+		}
+
+		if i >= len(line) {
+
+			return i
+		}
+
+		end := i
+
+		switch {
+
+		case line[i] == '>':
+			end = i + 1
+
+		case strings.ContainsRune("-*+", line[i]) && i+1 < len(line) && line[i+1] == ' ':
+			end = i + 1
+
+		case unicode.IsDigit(line[i]):
+			k := i
+
+			for k < len(line) && unicode.IsDigit(line[k]) {
+				k++
+			}
+
+			if k+1 < len(line) && (line[k] == '.' || line[k] == ')') && line[k+1] == ' ' {
+				end = k + 1
+			}
+		}
+
+		if end == i {
+
+			return i
+		}
+
+		for k := i; k < end; k++ {
+			styles[k] = markerStyle
+		}
+
+		i = end
+	}
+}
+
+/* Colors inline Markdown elements from a position to the end of the line:
+   `code`, **bold**, *italic*, _italic_, [links](url) and ![images](url).
+   Parameters:
+   - line: the characters of the line
+   - start: the index where coloring starts
+   - styles: the styles of the line, updated in place
+ */
+func highlightMarkdownInline(line []rune, start int, styles []tcell.Style) {
+	fill := func(from, to int, style tcell.Style) {
+
+		for k := from; k < to && k < len(line); k++ {
+			styles[k] = style
+		}
+	}
+
+	i := start
+
+	for i < len(line) {
+		r := line[i]
+
+		switch {
+
+		case r == '\\':
+			i += 2
+
+		case r == '`':
+			k := i
+
+			for k < len(line) && line[k] == '`' {
+				k++
+			}
+
+			end := indexOf(line, k, string(line[i:k]))
+
+			if end < 0 {
+				i = k
+
+				continue
+			}
+
+			fill(i, end+k-i, codeStyle)
+			i = end + k - i
+
+		case r == '*' || r == '_':
+			k := i
+
+			for k < len(line) && line[k] == r && k-i < 2 {
+				k++
+			}
+
+			if k >= len(line) || line[k] == ' ' || (r == '_' && i > 0 && isIdentPart(line[i-1])) {
+				i = k
+
+				continue
+			}
+
+			end := indexOf(line, k, string(line[i:k]))
+
+			if end < 0 || line[end-1] == ' ' {
+				i = k
+
+				continue
+			}
+
+			fill(i, end+k-i, emphasisStyle)
+			i = end + k - i
+
+		case r == '[' || (r == '!' && i+1 < len(line) && line[i+1] == '['):
+			open := i
+
+			if r == '!' {
+				open++
+			}
+
+			closeText := indexOf(line, open+1, "]")
+
+			if closeText < 0 || closeText+1 >= len(line) || line[closeText+1] != '(' {
+				i = open + 1
+
+				continue
+			}
+
+			closeURL := indexOf(line, closeText+2, ")")
+
+			if closeURL < 0 {
+				i = open + 1
+
+				continue
+			}
+
+			fill(i, closeText+1, linkTextStyle)
+			fill(closeText+1, closeURL+1, linkURLStyle)
+			i = closeURL + 1
+
+		default:
+			i++
+		}
+	}
 }
