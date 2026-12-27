@@ -1,10 +1,10 @@
 # Codeemanjaro (codee)
 
 Codeemanjaro, also known as **codee**, is a terminal-based IDE for coding, building and
-debugging applications written in **C**, **C++** and **Go**. It is written in Go and runs
+debugging applications written in **C**, **C++**, **Python**, **Rust**, **HTML5/JavaScript**, **Java** and **Go**. It is written in Go and runs
 on Linux, macOS and Windows.
 
-Current version: **v1.2** (the About dialog shows `Codeemanjaro v1.2-b<BUILD>`, where `<BUILD>` is
+Current version: **v1.14** (the About dialog shows `Codeemanjaro v1.14-b<BUILD>`, where `<BUILD>` is
 the number in the `ide/BUILD_COUNTER` file). The title bar shows
 `Codeemanjaro by kendoka Roman - <ROOT PATH OF PROJECT>`.
 
@@ -16,13 +16,18 @@ the number in the `ide/BUILD_COUNTER` file). The title bar shows
 - Resizes automatically with the terminal window.
 - The bottom border shows the keys for Focus (Shift+Tab), Help (F9), About (F12) and Quit (F10).
 - Works only within the directory it was started in and its subdirectories.
-- **Project language detection**: the bottom border shows whether the project is C, C++ or Go.
+- **Project language detection**: the bottom border shows whether the project is C, C++, Go, Java,
+  Rust, Python or JavaScript (Node.js).
+- **Build and run** (F5 / F6) for Go, C and C++ (Makefile), Rust (cargo / rustc), Java (Maven,
+  Gradle / javac), Python and Node.js projects.
 - **File panel** (left): browse files and directories, open files in the editor, create and delete files.
 - **Coding panel** (center): editor with line numbers, scrollbars, auto-save,
   undo/redo, marking text, cut/copy/paste, Find, Find & Replace, Go to line, deleting
   lines and syntax coloring for Go (`*.go`), C (`*.c`, `*.h`), C++ (`*.cpp`, `*.hpp`; `*.h` too
   in a C++ project), `go.mod`, Makefiles (`Makefile`, `GNUmakefile`, `*.mk`), shell scripts
-  (`*.sh`, `*.bash`) and Markdown (`*.md`).
+  (`*.sh`, `*.bash`), Markdown (`*.md`), JavaScript (`*.js`, `*.mjs`, `*.cjs`, `*.jsx`), HTML5
+  (`*.html`, `*.htm`; `<script>` and `<style>` content as JavaScript and CSS), CSS (`*.css`),
+  Python (`*.py`, `*.pyw`), Rust (`*.rs`) and Java (`*.java`).
 - **Console panel** (bottom): a shell (bash) for build and run tasks, with a scrollable history
   and reset (Ctrl+R).
 - Mouse support: click to focus a panel, open files and place the editor cursor; drag to mark text;
@@ -57,13 +62,19 @@ shows the coding panel again.
 ### Project language
 
 At start-up, and whenever the file panel gets focus or a file is created, codee detects the
-language of the project and shows it at the left of the bottom border (`Go`, `C`, `C++` or
-`Unknown`). It examines the working directory and its `src` subdirectory:
+language of the project and shows it at the left of the bottom border (`Go`, `C`, `C++`, `Java`,
+`Rust`, `Python`, `JavaScript` or `Unknown`). It examines the working directory and its `src`
+subdirectory:
 
-1. A `go.mod` file means Go.
-2. Otherwise the language with the most source files wins (`.go`; `.c`; `.cpp`, `.cc`, `.cxx`,
-   `.hpp`, `.hh`, `.hxx`). `.h` files count for neither, as C and C++ both use them.
-3. Without source files, the content of a `Makefile` decides (`go build`, `g++`/`CXX`, `gcc`/`$(CC)`).
+1. A project file decides: `go.mod` (Go), `Cargo.toml` (Rust), `pom.xml`, `build.gradle`,
+   `build.gradle.kts` (Java), `package.json` (JavaScript), `pyproject.toml`, `setup.py`,
+   `requirements.txt`, `Pipfile` (Python).
+2. Otherwise the language with the most source files wins (`.go`; `.rs`; `.java`; `.c`; `.cpp`,
+   `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`; `.py`; `.js`, `.mjs`, `.cjs`). `.h` files count for
+   neither C nor C++, as both use them.
+3. Otherwise `.java` files in package directories below `src` mean Java.
+4. Without source files, the content of a `Makefile` decides (`cargo`/`rustc`, `javac`/`mvn`/`gradle`,
+   `go build`, `g++`/`CXX`, `gcc`/`$(CC)`).
 
 In a C++ project, `*.h` files are colored as C++; otherwise as C.
 
@@ -191,10 +202,21 @@ current line, the number of lines and the column on screen (a tab counts up to t
 
 F5 and F6 work with focus on any panel, also when the coding panel is hidden.
 
-F5 builds the project: `make` if a Makefile exists, otherwise `go build` if a go.mod file exists.
-F6 runs it: `go run .` if a go.mod file exists, otherwise the binary built by the Makefile. The
+F5 builds the project: `make` if a Makefile exists, otherwise `go build` if a go.mod file exists,
+otherwise depending on the detected language:
+
+| Language   | F5 (build)                                                    | F6 (run)                                                                 |
+|------------|---------------------------------------------------------------|--------------------------------------------------------------------------|
+| Rust       | `cargo build` (Cargo.toml), otherwise `rustc main.rs`         | `cargo run` (Cargo.toml), otherwise `./main` built by rustc              |
+| Java       | `mvn package` (pom.xml), `gradle build` (build.gradle[.kts]); `./mvnw` and `./gradlew` are used when present; otherwise `javac -d build/classes` with all `*.java` files | `java -cp <classes> <MainClass>` with `target/classes` (Maven), `build/classes/java/main` (Gradle) or `build/classes` (javac); the main class is the one with a `main` method (`Main` or `App` preferred) |
+| Python     | nothing to build                                              | `python3` (or `python`) with `main.py`, `__main__.py`, `app.py`, `run.py`, otherwise the file with an `if __name__ == "__main__"` guard or the only `*.py` file |
+| JavaScript | nothing to build                                              | `npm start` if package.json has a start script, otherwise `node` with the package.json `main` file or `index.js`, `main.js`, `app.js`, `server.js` |
+
+F6 runs a Go project with `go run .`, a Rust, Java, Python or JavaScript project as shown above,
+and otherwise the binary built by the Makefile. The
 binary is taken from a variable such as `TARGET`, `BIN` or `PROG`, or from the first rule target
-that is not a common one like `all` or `clean`. The working directory is searched first, then its
+that is not a common one like `all` or `clean`. Java and Rust (without Cargo) programs must be
+built with F5 first. The working directory is searched first, then its
 `src` subdirectory. The open file is saved first, and the command is typed into the console
 shell, which is shown if it was hidden; F6 also moves focus to the console so that the program
 can read input. The shell's own current directory does not change. If a program is still running
@@ -318,7 +340,7 @@ read from `ide/version.go` and `ide/BUILD_COUNTER`, so it always matches the ver
 application. Install with:
 
 ```sh
-sudo dpkg -i dist/codee_1.2-b<BUILD>_amd64.deb
+sudo dpkg -i dist/codee_1.14-b<BUILD>_amd64.deb
 ```
 
 and remove with `sudo dpkg -r codee`.

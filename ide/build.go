@@ -86,14 +86,16 @@ func findProjectFile(root string, names ...string) (string, string) {
 }
 
 /* Returns the command that builds the project: make if a Makefile exists,
-   otherwise go build if a go.mod file exists.
+   otherwise go build if a go.mod file exists, otherwise the build command
+   of the detected Rust or Java project.
    Parameters:
    - root: the working directory
+   - lang: the detected language of the project
    Returns:
    - ProjectCommand: the build command
    - string: a message why the project cannot be built, empty if it can
  */
-func buildCommand(root string) (ProjectCommand, string) {
+func buildCommand(root string, lang ProjectLanguage) (ProjectCommand, string) {
 
 	if dir, _ := findProjectFile(root, makefileNames...); dir != "" {
 
@@ -105,22 +107,29 @@ func buildCommand(root string) (ProjectCommand, string) {
 		return ProjectCommand{dir: dir, words: []string{"go", "build"}}, ""
 	}
 
-	return ProjectCommand{}, "F5: no Makefile or go.mod found"
+	return languageBuildCommand(root, lang)
 }
 
 /* Returns the command that runs the project: go run . if a go.mod file
-   exists, otherwise the binary built by the Makefile.
+   exists, otherwise the run command of the detected Rust, Java, Python or
+   JavaScript project, otherwise the binary built by the Makefile.
    Parameters:
    - root: the working directory
+   - lang: the detected language of the project
    Returns:
    - ProjectCommand: the run command
    - string: a message why the project cannot be run, empty if it can
  */
-func runCommand(root string) (ProjectCommand, string) {
+func runCommand(root string, lang ProjectLanguage) (ProjectCommand, string) {
 
 	if dir, _ := findProjectFile(root, "go.mod"); dir != "" {
 
 		return ProjectCommand{dir: dir, words: []string{"go", "run", "."}}, ""
+	}
+
+	if cmd, msg := languageRunCommand(root, lang); len(cmd.words) > 0 || msg != "" {
+
+		return cmd, msg
 	}
 
 	dir, makefile := findProjectFile(root, makefileNames...)
@@ -288,7 +297,7 @@ func isObjectFile(name string) bool {
 
 	switch strings.ToLower(filepath.Ext(name)) {
 
-	case ".o", ".obj", ".a", ".so", ".dylib", ".lib", ".dll", ".c", ".h", ".cpp", ".hpp", ".cc", ".go":
+	case ".o", ".obj", ".a", ".so", ".dylib", ".lib", ".dll", ".c", ".h", ".cpp", ".hpp", ".cc", ".go", ".class", ".jar", ".rs", ".py", ".js":
 
 		return true
 	}
@@ -321,10 +330,11 @@ func (a *App) showProjectNotice(msg string) {
  */
 func (a *App) runProjectCommand(run bool) {
 	a.coding.save()
-	cmd, msg := buildCommand(a.workDir)
+	a.detectLanguage()
+	cmd, msg := buildCommand(a.workDir, a.language)
 
 	if run {
-		cmd, msg = runCommand(a.workDir)
+		cmd, msg = runCommand(a.workDir, a.language)
 	}
 
 	if msg != "" {

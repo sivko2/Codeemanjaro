@@ -100,6 +100,34 @@ type SyntaxLanguage struct {
 
 	// True if the file is Markdown, which has its own line based coloring.
 	markdown bool
+
+	// True if the file is HTML, which has its own tag based coloring.
+	html bool
+
+	// True if a backslash escapes characters inside backtick strings, as in
+	// JavaScript template literals.
+	backtickEscapes bool
+
+	// True if """ and ''' start strings that can span lines, as in Python
+	// and Java text blocks.
+	tripleQuotes bool
+
+	// True if @name is a decorator, annotation or at-rule.
+	decorators bool
+
+	// True if '#' starts a comment anywhere outside a string, not only after
+	// white space.
+	hashAnywhere bool
+
+	// True if only /* */ comments exist and // is not a comment, as in CSS.
+	blockCommentsOnly bool
+
+	// True if 'name is a lifetime and name! is a macro call, as in Rust.
+	lifetimes bool
+
+	// True if #[...] and #![...] are attributes and r"..." and r#"..."# are
+	// raw strings, as in Rust.
+	rustSyntax bool
 }
 
 // LexState is the lexer state carried from the end of one line to the
@@ -119,7 +147,33 @@ const (
 
 	// Inside a Markdown fenced code block.
 	lexCodeFence
+
+	// Inside a string started by """.
+	lexTripleDouble
+
+	// Inside a string started by '''.
+	lexTripleSingle
+
+	// Inside an HTML <!-- --> comment.
+	lexHTMLComment
+
+	// Inside an HTML tag, among its attributes.
+	lexHTMLTag
+
+	// Inside an HTML <script> start tag, among its attributes.
+	lexHTMLScriptTag
+
+	// Inside an HTML <style> start tag, among its attributes.
+	lexHTMLStyleTag
 )
+
+// Base of the states inside the content of an HTML <script> element. The
+// JavaScript lexer state is added to it.
+const lexHTMLScript LexState = 100
+
+// Base of the states inside the content of an HTML <style> element. The
+// CSS lexer state is added to it.
+const lexHTMLStyle LexState = 200
 
 /* Builds a set from a space separated list of words.
    Parameters:
@@ -241,6 +295,17 @@ var syntaxLanguages = map[string]*SyntaxLanguage{
 	".bash": shellLanguage,
 	".mk":   makeLanguage,
 	".md":   markdownLanguage,
+	".js":   javaScriptLanguage,
+	".mjs":  javaScriptLanguage,
+	".cjs":  javaScriptLanguage,
+	".jsx":  javaScriptLanguage,
+	".html": htmlLanguage,
+	".htm":  htmlLanguage,
+	".css":  cssLanguage,
+	".py":   pythonLanguage,
+	".pyw":  pythonLanguage,
+	".rs":   rustLanguage,
+	".java": javaLanguage,
 }
 
 // Languages selected by lower case file name, for files without a
@@ -314,6 +379,11 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 		return highlightMarkdown(line, state)
 	}
 
+	if lang.html {
+
+		return highlightHTML(line, state)
+	}
+
 	styles := make([]tcell.Style, len(line))
 
 	for i := range styles {
@@ -342,8 +412,27 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 		i = end + 2
 	}
 
+	if state == lexTripleDouble || state == lexTripleSingle {
+		quotes := `"""`
+
+		if state == lexTripleSingle {
+			quotes = "'''"
+		}
+
+		end := indexOf(line, 0, quotes)
+
+		if end < 0 {
+			fill(0, len(line), stringStyle)
+
+			return styles, state
+		}
+
+		fill(0, end+3, stringStyle)
+		i = end + 3
+	}
+
 	if state == lexRawString {
-		end := indexOf(line, 0, "`")
+		end := closingBacktick(lang, line, 0)
 
 		if end < 0 {
 			fill(0, len(line), stringStyle)
@@ -373,7 +462,7 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 
 		switch {
 
-		case r == '#' && lang.hashComments && (i == 0 || unicode.IsSpace(line[i-1]) || line[i-1] == ';'):
+		case r == '#' && lang.hashComments && (lang.hashAnywhere || i == 0 || unicode.IsSpace(line[i-1]) || line[i-1] == ';'):
 			fill(i, len(line), commentStyle)
 
 			return styles, lexNormal
@@ -383,6 +472,9 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 
 		case (r == '/' && next == '/' || r == '/' && next == '*') && lang.hashComments:
 			i++
+
+		case r == '/' && next == '/' && lang.blockCommentsOnly:
+			i += 2
 
 		case r == '/' && next == '/':
 			fill(i, len(line), commentStyle)
@@ -401,8 +493,21 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 			fill(i, end+2, commentStyle)
 			i = end + 2
 
+		case r == '#' && lang.rustSyntax && (next == '[' || next == '!' && i+2 < len(line) && line[i+2] == '['):
+			i = highlightAttribute(line, i, styles)
+
+		case r == '@' && lang.decorators && isIdentStart(next):
+			start := i
+			i++
+
+			for i < len(line) && (isIdentPart(line[i]) || line[i] == '.' || line[i] == '-') {
+				i++
+			}
+
+			fill(start, i, preprocessorStyle)
+
 		case r == '`' && lang.rawStrings:
-			end := indexOf(line, i+1, "`")
+			end := closingBacktick(lang, line, i+1)
 
 			if end < 0 {
 				fill(i, len(line), stringStyle)
@@ -412,6 +517,33 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 
 			fill(i, end+1, stringStyle)
 			i = end + 1
+
+		case (r == '"' || r == '\'') && lang.tripleQuotes && i+2 < len(line) && line[i+1] == r && line[i+2] == r:
+			end := indexOf(line, i+3, string([]rune{r, r, r}))
+
+			if end < 0 {
+				fill(i, len(line), stringStyle)
+
+				if r == '"' {
+
+					return styles, lexTripleDouble
+				}
+
+				return styles, lexTripleSingle
+			}
+
+			fill(i, end+3, stringStyle)
+			i = end + 3
+
+		case r == '\'' && lang.lifetimes && isLifetime(line, i):
+			start := i
+			i++
+
+			for i < len(line) && isIdentPart(line[i]) {
+				i++
+			}
+
+			fill(start, i, typeStyle)
 
 		case r == '"' || r == '\'':
 			i = highlightQuoted(line, i, styles)
@@ -435,6 +567,23 @@ func highlightLine(lang *SyntaxLanguage, line []rune, state LexState) ([]tcell.S
 				}
 
 				fill(start, i, numberStyle)
+
+				continue
+			}
+
+			if lang.rustSyntax && (word == "r" || word == "br") {
+
+				if end := rustRawStringEnd(line, i); end > 0 {
+					fill(start, end, stringStyle)
+					i = end
+
+					continue
+				}
+			}
+
+			if lang.lifetimes && i < len(line) && line[i] == '!' && (i+1 >= len(line) || line[i+1] != '=') {
+				fill(start, i+1, builtinStyle)
+				i++
 
 				continue
 			}
